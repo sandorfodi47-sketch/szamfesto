@@ -1,0 +1,280 @@
+// Számfestő – web version (iPhone Safari). Same data as the Unity game: kepek/<id>/adat.json + regiok.bin (gzip uint16).
+"use strict";
+const $ = s => document.querySelector(s);
+const KATEGORIAK = ["Mind", "Festmények", "Mesék", "Űr", "Hősök", "Állatok", "Virágok", "Tájak", "Városok", "Ünnepek", "Mandalák"];
+
+// ------------------------------------------------------------ settings (saved on the phone)
+const B = {
+  get(k, d) { try { const v = localStorage.getItem("b_" + k); return v == null ? d : +v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("b_" + k, v); } catch (e) {} },
+};
+const beallitasok = [
+  ["szammeret", "Számok mérete", ["Kicsi", "Közepes", "Nagy"], 1],
+  ["kontraszt", "Számok kontrasztja", ["Normál", "Erős"], 0],
+  ["minta", "Kifestendő mezők mintája", ["Kockás", "Csíkos", "Szürke"], 0],
+  ["erosseg", "Kiemelés erőssége", ["Halvány", "Erős"], 0],
+  ["autoszin", "Kész szín után a következő", ["Be", "Ki"], 0],
+];
+const szamKuszob = () => [16, 12, 9][B.get("szammeret", 1)];
+const szamSzorzo = () => [.85, 1, 1.25][B.get("szammeret", 1)];
+
+// ------------------------------------------------------------ screens
+function mutat(id) { document.querySelectorAll(".kepernyo").forEach(e => e.classList.toggle("lat", e.id === id));
+  if (id === "kepter") kepterRajzol(); if (id === "beall") beallRajzol(); if (id !== "festo") festo.leall(); }
+document.addEventListener("click", e => { const b = e.target.closest("[data-ugras]"); if (b) mutat(b.dataset.ugras); });
+function uzen(s) { const u = $("#uzenet"); u.textContent = s; u.classList.add("lat"); clearTimeout(uzen.t); uzen.t = setTimeout(() => u.classList.remove("lat"), 1600); }
+
+let K = null;   // the open picture (shared with progress saving)
+// ------------------------------------------------------------ progress
+function haladas(id, db) {
+  const k = new Uint8Array(db + 1);
+  try { const s = localStorage.getItem("kep_" + id); if (s) { const b = atob(s); for (let r = 1; r <= db; r++) k[r] = (b.charCodeAt(r >> 3) >> (r & 7)) & 1; } } catch (e) {}
+  return k;
+}
+function ment(id, kesz) {
+  const n = (kesz.length >> 3) + 1, b = new Uint8Array(n);
+  let db = 0, ossz = 0; for (let r = 1; r < kesz.length; r++) { const e = K && K.elo && K.elo[r]; if (!e) ossz++; if (kesz[r]) { b[r >> 3] |= 1 << (r & 7); if (!e) db++; } }
+  let s = ""; for (const x of b) s += String.fromCharCode(x);
+  try { localStorage.setItem("kep_" + id, btoa(s)); localStorage.setItem("kep_" + id + "_p", (db / Math.max(1, ossz)).toFixed(3)); } catch (e) {}
+}
+const szazalekOf = id => { try { return +(localStorage.getItem("kep_" + id + "_p") || 0); } catch (e) { return 0; } };
+
+// ------------------------------------------------------------ loading
+let katalogus = [];
+(async function indul() {
+  const csik = $("#savCsik");
+  try {
+    csik.style.width = "30%";
+    katalogus = await (await fetch("kepek/katalogus.json")).json();
+    csik.style.width = "70%";
+    await new Promise(r => setTimeout(r, 500));
+    csik.style.width = "100%"; $("#savSzoveg").textContent = "Kész!";
+    await new Promise(r => setTimeout(r, 400));
+    mutat("menu");
+  } catch (e) { $("#savSzoveg").textContent = "Hiba a betöltésnél: " + e.message; }
+})();
+
+// ------------------------------------------------------------ library
+let aktKat = "Mind";
+function kepterRajzol() {
+  const fulek = $("#fulek"); fulek.innerHTML = "";
+  for (const k of KATEGORIAK) {
+    if (k !== "Mind" && !katalogus.some(x => x.kat === k)) continue;
+    const b = document.createElement("button"); b.className = "ful" + (k === aktKat ? " be" : ""); b.textContent = k;
+    b.onclick = () => { aktKat = k; kepterRajzol(); }; fulek.appendChild(b);
+  }
+  const racs = $("#racs"); racs.innerHTML = "";
+  for (const kep of katalogus) {
+    if (aktKat !== "Mind" && kep.kat !== aktKat) continue;
+    const p = szazalekOf(kep.id), d = document.createElement("div"); d.className = "kartya";
+    d.innerHTML = `<div class="k"><img src="kepek/${kep.id}/kicsi.jpg" loading="lazy"><div class="feher" style="opacity:${(1 - p) * .92}"></div>` +
+      `<img src="kepek/${kep.id}/kicsi_vonal.png" loading="lazy" onerror="this.remove()"></div>` +
+      (kep.festmeny ? `<span class="jel">Festmény</span>` : "") + `<p>${p >= .999 ? "Kész ✓" : p > 0 ? Math.round(p * 100) + "%" : "Új"}</p>`;
+    d.onclick = () => festo.nyit(kep); racs.appendChild(d);
+  }
+}
+
+// ------------------------------------------------------------ settings screen
+function beallRajzol() {
+  const l = $("#beallLista"); l.innerHTML = "";
+  for (const [k, cim, opc, alap] of beallitasok) {
+    const s = document.createElement("div"); s.className = "sor"; s.innerHTML = `<b>${cim}</b><div class="valaszto"></div>`;
+    opc.forEach((o, i) => { const b = document.createElement("button"); b.textContent = o; b.className = B.get(k, alap) === i ? "be" : "";
+      b.onclick = () => { B.set(k, i); beallRajzol(); }; s.lastChild.appendChild(b); });
+    l.appendChild(s);
+  }
+  const t = document.createElement("button"); t.className = "gomb torol"; t.textContent = "Haladás törlése (minden kép)";
+  t.onclick = () => { if (t.dataset.k) { for (const x of katalogus) { localStorage.removeItem("kep_" + x.id); localStorage.removeItem("kep_" + x.id + "_p"); } t.textContent = "Törölve ✓"; }
+    else { t.dataset.k = 1; t.textContent = "Biztosan? Koppints újra"; } };
+  l.appendChild(t);
+}
+
+// ------------------------------------------------------------ coloring
+const festo = (() => {
+  const doboz = $("#vaszonDoboz"), cv = $("#vaszon"), ctx = cv.getContext("2d");
+  let kesz, valasztott = 0, maradek, fill, fillCtx, fillImg, over, overCtx, overImg, vonalKep = null, keszKep = null;
+  let regKezd, regPix, bbox, hPix, hA, hB, hKezd, hLista;
+  let skala = 1, minSk = 1, tx = 0, ty = 0, dpr = 1, rajzKell = true, fut = false;
+
+  async function gunzip(buf) {
+    const ds = new DecompressionStream("gzip");
+    return new Uint16Array(await new Response(new Blob([buf]).stream().pipeThrough(ds)).arrayBuffer());
+  }
+  const kepTolt = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+
+  async function nyit(kep) {
+    mutat("festo"); $("#festoCim").textContent = ""; $("#szazalek").textContent = "…";
+    const a = await (await fetch(`kepek/${kep.id}/adat.json`)).json();
+    const reg = await gunzip(await (await fetch(`kepek/${kep.id}/regiok.bin`)).arrayBuffer());
+    const W = a.w, H = a.h, R = a.regiok.length;
+    K = { id: kep.id, W, H, R, reg, pal: a.pal, festmeny: !!a.festmeny,
+          szin: new Uint8Array(R + 1), lx: new Float32Array(R + 1), ly: new Float32Array(R + 1), ls: new Float32Array(R + 1) };
+    a.regiok.forEach((r, i) => { K.szin[i + 1] = r[0]; K.lx[i + 1] = r[1]; K.ly[i + 1] = r[2]; K.ls[i + 1] = r[3]; });
+    // pixel lists and bounding boxes per field
+    const db = new Uint32Array(R + 2); for (let i = 0; i < reg.length; i++) db[reg[i]]++;
+    regKezd = new Uint32Array(R + 2); for (let r = 1; r <= R + 1; r++) regKezd[r] = regKezd[r - 1] + db[r - 1];
+    const hely = regKezd.slice(); regPix = new Uint32Array(reg.length);
+    bbox = new Int32Array((R + 1) * 4); for (let r = 0; r <= R; r++) { bbox[r * 4] = 1e9; bbox[r * 4 + 1] = 1e9; bbox[r * 4 + 2] = -1; bbox[r * 4 + 3] = -1; }
+    for (let i = 0; i < reg.length; i++) { const r = reg[i]; regPix[hely[r]++] = i; const x = i % W, y = (i / W) | 0, o = r * 4;
+      if (x < bbox[o]) bbox[o] = x; if (y < bbox[o + 1]) bbox[o + 1] = y; if (x > bbox[o + 2]) bbox[o + 2] = x; if (y > bbox[o + 3]) bbox[o + 3] = y; }
+    kesz = haladas(kep.id, R); maradek = new Int32Array(a.pal.length + 1);
+    K.elo = new Uint8Array(R + 1); for (const e of (a.elo || [])) { K.elo[e] = 1; kesz[e] = 1; }   // tiny details: painted from the start, not counted
+    for (let r = 1; r <= R; r++) if (!kesz[r]) maradek[K.szin[r]]++;
+    // paint layer
+    fill = document.createElement("canvas"); fill.width = W; fill.height = H; fillCtx = fill.getContext("2d");
+    fillImg = fillCtx.createImageData(W, H); fillImg.data.fill(255);
+    K.rgb = a.pal.map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+    for (let r = 1; r <= R; r++) if (kesz[r]) festRegio(r, false);
+    fillCtx.putImageData(fillImg, 0, 0);
+    // overlay: line art, or helper borders for paintings
+    vonalKep = null; over = null; keszKep = null;
+    if (K.festmeny) { hatarEpit(); keszKep = await kepTolt(`kepek/${kep.id}/kesz.jpg`); }
+    else vonalKep = await kepTolt(`kepek/${kep.id}/vonal.png`);
+    valasztott = 0; palettaRajzol(); illeszt(); frissitSzazalek(); fut = true; rajzKell = true; requestAnimationFrame(ciklus);
+  }
+
+  // ---- painting helpers
+  function mintaSzin(x, y) {
+    const er = B.get("erosseg", 0), m = B.get("minta", 0);
+    let s = er ? 180 : 214; let sot = m === 0 ? (((x >> 3) + (y >> 3)) & 1) === 0 : m === 1 ? ((((x + y) / 6) | 0) % 2) === 0 : true;
+    if (m === 2) s = er ? 196 : 226; return sot ? s : 255;
+  }
+  function festRegio(r, kiemel) {
+    const d = fillImg.data, W = K.W, rgb = kesz[r] ? K.rgb[K.szin[r] - 1] : null;
+    for (let i = regKezd[r]; i < regKezd[r + 1]; i++) {
+      const p = regPix[i], o = p * 4;
+      if (rgb) { d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; }
+      else if (kiemel) { const v = mintaSzin(p % W, (p / W) | 0); d[o] = d[o + 1] = d[o + 2] = v; }
+      else { d[o] = d[o + 1] = d[o + 2] = 255; }
+    }
+  }
+  function frissitTeglalap(rs) {   // push only the changed area to the canvas
+    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+    for (const r of rs) { const o = r * 4; x0 = Math.min(x0, bbox[o]); y0 = Math.min(y0, bbox[o + 1]); x1 = Math.max(x1, bbox[o + 2]); y1 = Math.max(y1, bbox[o + 3]); }
+    if (x1 >= 0) fillCtx.putImageData(fillImg, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+    if (over) { for (const r of rs) hatarFrissit(r); }
+    rajzKell = true;
+  }
+
+  // ---- helper borders for paintings: shown until both neighbouring fields are painted
+  function hatarEpit() {
+    const W = K.W, reg = K.reg, R = K.R, p = [], a = [], b = [];
+    for (let i = 0; i < reg.length; i++) { const v = reg[i], x = i % W;
+      if (x < W - 1 && reg[i + 1] !== v) { p.push(i); a.push(v); b.push(reg[i + 1]); }
+      else if (i + W < reg.length && reg[i + W] !== v) { p.push(i); a.push(v); b.push(reg[i + W]); } }
+    hPix = Uint32Array.from(p); hA = Uint16Array.from(a); hB = Uint16Array.from(b);
+    const db = new Uint32Array(R + 2); for (let j = 0; j < hPix.length; j++) { db[hA[j]]++; db[hB[j]]++; }
+    hKezd = new Uint32Array(R + 2); for (let r = 1; r <= R + 1; r++) hKezd[r] = hKezd[r - 1] + db[r - 1];
+    const hely = hKezd.slice(); hLista = new Uint32Array(hPix.length * 2);
+    for (let j = 0; j < hPix.length; j++) { hLista[hely[hA[j]]++] = j; hLista[hely[hB[j]]++] = j; }
+    over = document.createElement("canvas"); over.width = K.W; over.height = K.H; overCtx = over.getContext("2d");
+    overImg = overCtx.createImageData(K.W, K.H);
+    for (let j = 0; j < hPix.length; j++) hatarPont(j);
+    overCtx.putImageData(overImg, 0, 0);
+  }
+  function hatarPont(j) { const o = hPix[j] * 4, d = overImg.data, lat = !(kesz[hA[j]] && kesz[hB[j]]);
+    d[o] = 120; d[o + 1] = 118; d[o + 2] = 130; d[o + 3] = lat ? 150 : 0; }
+  function hatarFrissit(r) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; const W = K.W;
+    for (let i = hKezd[r]; i < hKezd[r + 1]; i++) { const j = hLista[i]; hatarPont(j); const p = hPix[j], x = p % W, y = (p / W) | 0;
+      if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+    if (x1 >= 0) overCtx.putImageData(overImg, 0, 0, x0, y0, x1 - x0 + 2, y1 - y0 + 2);
+  }
+
+  // ---- palette
+  function palettaRajzol() {
+    const p = $("#paletta"); p.innerHTML = "";
+    K.pal.forEach((h, i) => { const c = i + 1, b = document.createElement("button"); b.className = "kor"; b.style.setProperty("--c", h); b.textContent = c;
+      const [r, g, bl] = K.rgb[i]; b.style.color = (r * .3 + g * .59 + bl * .11) / 255 > .55 ? "#2b2430" : "#fff";
+      b.dataset.c = c; b.onclick = () => valaszt(c); p.appendChild(b); });
+    palettaAllapot();
+  }
+  function palettaAllapot() { document.querySelectorAll("#paletta .kor").forEach(b => { const c = +b.dataset.c;
+    b.classList.toggle("be", c === valasztott); b.classList.toggle("kesz", maradek[c] === 0); }); }
+  function valaszt(c) {
+    if (c === valasztott) return;
+    const regi = valasztott; valasztott = c; const valt = [];
+    for (let r = 1; r <= K.R; r++) { const s = K.szin[r]; if (!kesz[r] && (s === regi || s === c)) { festRegio(r, s === c); valt.push(r); } }
+    frissitTeglalap(valt); palettaAllapot();
+    const b = document.querySelector(`#paletta .kor[data-c="${c}"]`); if (b) b.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  }
+
+  // ---- view (zoom / pan)
+  function meret() { dpr = Math.min(3, window.devicePixelRatio || 1); const r = doboz.getBoundingClientRect(); cv.width = r.width * dpr; cv.height = r.height * dpr; rajzKell = true; }
+  function illeszt() { meret(); const r = doboz.getBoundingClientRect(); minSk = Math.min(r.width / K.W, r.height / K.H); skala = minSk;
+    tx = (r.width - K.W * skala) / 2; ty = (r.height - K.H * skala) / 2; }
+  function korlat() { const r = doboz.getBoundingClientRect(), w = K.W * skala, h = K.H * skala;
+    tx = w <= r.width ? (r.width - w) / 2 : Math.min(40, Math.max(r.width - w - 40, tx));
+    ty = h <= r.height ? (r.height - h) / 2 : Math.min(40, Math.max(r.height - h - 40, ty)); }
+  function nagyit(sz, cx, cy) { const uj = Math.min(minSk * 12, Math.max(minSk, skala * sz)); const k = uj / skala;
+    tx = cx - (cx - tx) * k; ty = cy - (cy - ty) * k; skala = uj; korlat(); rajzKell = true; }
+  window.addEventListener("resize", () => { if (K) { meret(); korlat(); } });
+
+  function ciklus() {
+    if (!fut) return;
+    if (rajzKell) { rajzKell = false; rajzol(); }
+    requestAnimationFrame(ciklus);
+  }
+  function rajzol() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(skala * dpr, 0, 0, skala * dpr, tx * dpr, ty * dpr);
+    ctx.imageSmoothingEnabled = skala < 2;
+    const mindKesz = maradekOsszes() === 0;
+    if (mindKesz && keszKep) ctx.drawImage(keszKep, 0, 0, K.W, K.H);
+    else { ctx.drawImage(fill, 0, 0); if (vonalKep) ctx.drawImage(vonalKep, 0, 0, K.W, K.H); if (over && !mindKesz) ctx.drawImage(over, 0, 0); }
+    // numbers: only unpainted fields that are big enough on screen and inside the view
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const kusz = szamKuszob(), szor = szamSzorzo(), eros = B.get("kontraszt", 0) === 1, cw = cv.width, ch = cv.height;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = eros ? "#120f18" : "#4a4352";
+    if (eros) { ctx.strokeStyle = "#ffffffd0"; ctx.lineWidth = 3 * dpr; }
+    for (let r = 1; r <= K.R; r++) {
+      if (kesz[r]) continue; const px = K.ls[r] * szor * skala; if (px < kusz) continue;
+      const x = (tx + K.lx[r] * skala) * dpr, y = (ty + K.ly[r] * skala) * dpr; if (x < -40 || y < -40 || x > cw + 40 || y > ch + 40) continue;
+      ctx.font = `600 ${Math.min(px, 40) * dpr}px -apple-system,system-ui,sans-serif`;
+      if (eros) ctx.strokeText(K.szin[r], x, y); ctx.fillText(K.szin[r], x, y);
+    }
+  }
+  const maradekOsszes = () => { let s = 0; for (let c = 1; c < maradek.length; c++) s += maradek[c]; return s; };
+  function frissitSzazalek() { let db = 0, ossz = 0; for (let r = 1; r <= K.R; r++) if (!K.elo[r]) { ossz++; db += kesz[r]; }
+    $("#szazalek").textContent = db >= ossz ? "Kész! 🎉" : Math.floor(db * 100 / ossz) + "%"; }
+
+  // ---- tap to paint
+  function koppint(cx, cy) {
+    if (!valasztott) { uzen("Válassz színt lent"); return; }
+    const x = Math.floor((cx - tx) / skala), y = Math.floor((cy - ty) / skala);
+    if (x < 0 || y < 0 || x >= K.W || y >= K.H) return;
+    let r = K.reg[y * K.W + x];
+    if (!r || K.szin[r] !== valasztott || kesz[r]) {         // tapped a line or next to the field: look around a little
+      const rad = Math.max(2, Math.round(6 / skala)); let talalt = 0;
+      for (let d = 1; d <= rad && !talalt; d++) for (let dy = -d; dy <= d && !talalt; dy++) for (let dx = -d; dx <= d; dx++) {
+        const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= K.W || yy >= K.H) continue;
+        const q = K.reg[yy * K.W + xx]; if (q && K.szin[q] === valasztott && !kesz[q]) { talalt = q; break; } }
+      if (!talalt) { if (r && !kesz[r]) { uzen(`Ez a ${K.szin[r]}. szín mezője`); if (navigator.vibrate) navigator.vibrate(30); } return; }
+      r = talalt;
+    }
+    kesz[r] = 1; maradek[valasztott]--; festRegio(r, false); frissitTeglalap([r]); ment(K.id, kesz); frissitSzazalek(); palettaAllapot();
+    if (maradek[valasztott] === 0) {
+      if (maradekOsszes() === 0) { uzen("Gratulálok, kész a kép! 🎉"); rajzKell = true; }
+      else if (B.get("autoszin", 0) === 0) { for (let c = 1; c < maradek.length; c++) if (maradek[c] > 0) { valaszt(c); break; } }
+    }
+  }
+
+  // ---- touch: one finger pans / taps, two fingers pinch-zoom; mouse wheel zooms on desktop
+  const ujjak = new Map(); let le = null, mozgott = false, csipTav = 0, csipKozep = null, voltKetto = false;
+  cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ujjak.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+    if (ujjak.size === 1) { le = { x: e.offsetX, y: e.offsetY, t: performance.now() }; mozgott = false; voltKetto = false; }
+    if (ujjak.size === 2) { voltKetto = true; const [a, b] = [...ujjak.values()]; csipTav = Math.hypot(a.x - b.x, a.y - b.y); csipKozep = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; } });
+  cv.addEventListener("pointermove", e => { if (!ujjak.has(e.pointerId)) return; const elozo = ujjak.get(e.pointerId); ujjak.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+    if (ujjak.size === 2) { const [a, b] = [...ujjak.values()]; const tav = Math.hypot(a.x - b.x, a.y - b.y), k = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      if (csipTav > 0) nagyit(tav / csipTav, k.x, k.y); tx += k.x - csipKozep.x; ty += k.y - csipKozep.y; korlat(); csipTav = tav; csipKozep = k; rajzKell = true; }
+    else if (ujjak.size === 1 && le) { if (Math.hypot(e.offsetX - le.x, e.offsetY - le.y) > 8) mozgott = true;
+      if (mozgott) { tx += e.offsetX - elozo.x; ty += e.offsetY - elozo.y; korlat(); rajzKell = true; } } });
+  const fel = e => { if (!ujjak.has(e.pointerId)) return; ujjak.delete(e.pointerId);
+    if (ujjak.size === 0) { if (!mozgott && !voltKetto && le && performance.now() - le.t < 500) koppint(e.offsetX, e.offsetY); le = null; }
+    if (ujjak.size < 2) csipTav = 0; };
+  cv.addEventListener("pointerup", fel); cv.addEventListener("pointercancel", fel);
+  cv.addEventListener("wheel", e => { e.preventDefault(); nagyit(Math.pow(1.0015, -e.deltaY), e.offsetX, e.offsetY); }, { passive: false });
+  document.addEventListener("gesturestart", e => e.preventDefault());   // iOS: no page zoom
+
+  return { nyit, leall() { fut = false; } };
+})();
