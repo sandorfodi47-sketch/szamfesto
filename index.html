@@ -37,11 +37,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #menu .gomb{min-height:60px;font-size:21px}
 #menu .fo{background:var(--accent)}
 /* library */
+.tipus{flex:0 0 auto;display:flex;gap:8px;padding:10px 12px 0}
+.tip{flex:1;border:0;border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-weight:800;font-size:16px;min-height:46px}
+.tip.be{background:var(--accent)}
 .fulek{flex:0 0 auto;display:flex;gap:8px;overflow-x:auto;padding:10px 12px;scrollbar-width:none}
 .fulek::-webkit-scrollbar{display:none}
 .ful{flex:0 0 auto;border:0;border-radius:20px;background:#fff;color:var(--ink);font:inherit;font-weight:700;font-size:14px;padding:9px 15px}
 .ful.be{background:var(--ink);color:#fff}
-.racs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:4px 14px 30px;align-content:start}
+.racs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:4px 14px 30px;align-content:start}
 .kartya{background:#fff;border-radius:16px;padding:7px;box-shadow:0 3px 10px #0001;position:relative}
 .kartya .k{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#fff}
 .kartya img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -85,7 +88,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 <!-- library -->
 <section id="kepter" class="kepernyo">
   <div class="fejlec"><button class="gomb vissza" data-ugras="menu">‹ Menü</button><h2>Képtár</h2><span></span></div>
-  <div class="fulek" id="fulek"></div><div class="racs" id="racs"></div></section>
+  <div class="tipus" id="tipus"></div><div class="fulek" id="fulek"></div><div class="racs" id="racs"></div></section>
 <!-- coloring -->
 <section id="festo" class="kepernyo">
   <div class="fejlec"><button class="gomb vissza" data-ugras="kepter">‹ Képtár</button><h2 id="festoCim"></h2><span class="jobb" id="szazalek"></span></div>

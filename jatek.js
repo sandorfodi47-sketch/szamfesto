@@ -1,7 +1,7 @@
 // Számfestő – web version (iPhone Safari). Same data as the Unity game: kepek/<id>/adat.json + regiok.bin (gzip uint16).
 "use strict";
 const $ = s => document.querySelector(s);
-const KATEGORIAK = ["Mind", "Festmények", "Mesék", "Űr", "Hősök", "Járművek", "Állatok", "Virágok", "Tájak", "Városok", "Ünnepek", "Mandalák"];
+const KATEGORIAK = ["Mind", "Mesék", "Űr", "Hősök", "Járművek", "Állatok", "Virágok", "Tájak", "Városok", "Ünnepek", "Mandalák"];
 
 // ------------------------------------------------------------ settings (saved on the phone)
 const B = {
@@ -55,21 +55,27 @@ let katalogus = [];
 })();
 
 // ------------------------------------------------------------ library
-let aktKat = "Mind";
+let aktKat = "Mind", aktTipus = "festmeny";   // two kinds: paintings (no black lines) and colouring pages (bold black lines)
 function kepterRajzol() {
+  const tipus = $("#tipus"); tipus.innerHTML = "";
+  for (const [t, nev] of [["festmeny", "Festés"], ["kifesto", "Rajzolás"]]) {
+    const b = document.createElement("button"); b.className = "tip" + (t === aktTipus ? " be" : ""); b.textContent = nev;
+    b.onclick = () => { aktTipus = t; aktKat = "Mind"; kepterRajzol(); }; tipus.appendChild(b);
+  }
+  const ebben = katalogus.filter(x => (x.festmeny ? "festmeny" : "kifesto") === aktTipus);
   const fulek = $("#fulek"); fulek.innerHTML = "";
   for (const k of KATEGORIAK) {
-    if (k !== "Mind" && !katalogus.some(x => x.kat === k)) continue;
+    if (k !== "Mind" && !ebben.some(x => x.kat === k)) continue;
     const b = document.createElement("button"); b.className = "ful" + (k === aktKat ? " be" : ""); b.textContent = k;
     b.onclick = () => { aktKat = k; kepterRajzol(); }; fulek.appendChild(b);
   }
   const racs = $("#racs"); racs.innerHTML = "";
-  for (const kep of katalogus) {
+  for (const kep of ebben) {
     if (aktKat !== "Mind" && kep.kat !== aktKat) continue;
     const p = szazalekOf(kep.id), d = document.createElement("div"); d.className = "kartya";
     d.innerHTML = `<div class="k"><img src="kepek/${kep.id}/kicsi.jpg" loading="lazy"><div class="feher" style="opacity:${(1 - p) * .92}"></div>` +
       `<img src="kepek/${kep.id}/kicsi_vonal.png" loading="lazy" onerror="this.remove()"></div>` +
-      (kep.festmeny ? `<span class="jel">Festmény</span>` : "") + `<p class="nev">${kep.cim || ""}</p><p>${p >= .999 ? "Kész ✓" : p > 0 ? Math.round(p * 100) + "%" : "Új"}<span class="adat">${kep.szin ? " · " + kep.szin + " szín · " + kep.mezo + " mező" : ""}</span></p>`;
+      `<p class="nev">${kep.cim || ""}</p><p>${p >= .999 ? "Kész ✓" : p > 0 ? Math.round(p * 100) + "%" : "Új"}<span class="adat">${kep.szin ? " · " + kep.szin + " szín · " + kep.mezo + " mező" : ""}</span></p>`;
     d.onclick = () => festo.nyit(kep); racs.appendChild(d);
   }
 }
