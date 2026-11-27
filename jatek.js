@@ -45,7 +45,7 @@ let katalogus = [];
   const csik = $("#savCsik");
   try {
     csik.style.width = "30%";
-    katalogus = await (await fetch("kepek/katalogus.json")).json();
+    katalogus = await (await fetch("kepek/katalogus.json", { cache: "no-store" })).json();   // always the fresh list
     csik.style.width = "70%";
     await new Promise(r => setTimeout(r, 500));
     csik.style.width = "100%"; $("#savSzoveg").textContent = "Kész!";
@@ -109,8 +109,13 @@ const festo = (() => {
   const kepTolt = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 
   async function nyit(kep) {
+    try { await nyitBelso(kep); }
+    catch (e) { uzen("Ez a kép most nem tölthető be"); mutat("kepter"); }
+  }
+  async function nyitBelso(kep) {
     mutat("festo"); $("#festoCim").textContent = kep.cim || ""; $("#szazalek").textContent = "…";
-    const a = await (await fetch(`kepek/${kep.id}/adat.json`)).json();
+    const va = await fetch(`kepek/${kep.id}/adat.json`, { cache: "no-store" }); if (!va.ok) throw new Error("nincs");
+    const a = await va.json();
     const reg = await gunzip(await (await fetch(`kepek/${kep.id}/regiok.bin`)).arrayBuffer());
     const W = a.w, H = a.h, R = a.regiok.length;
     K = { id: kep.id, W, H, R, reg, pal: a.pal, festmeny: !!a.festmeny,
