@@ -37,8 +37,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #menu .gomb{min-height:60px;font-size:21px}
 #menu .fo{background:var(--accent)}
 /* library */
-.tipus{flex:0 0 auto;display:flex;gap:8px;padding:10px 12px 0}
-.tip{flex:1;border:0;border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-weight:800;font-size:16px;min-height:46px}
+.tipus{flex:0 0 auto;display:flex;gap:8px;padding:10px 12px 0;overflow-x:auto;scrollbar-width:none}
+.tipus::-webkit-scrollbar{display:none}
+.tip{flex:1 0 auto;padding:0 16px;border:0;border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-weight:800;font-size:16px;min-height:46px}
 .tip.be{background:var(--accent)}
 .fulek{flex:0 0 auto;display:flex;gap:8px;overflow-x:auto;padding:10px 12px;scrollbar-width:none}
 .fulek::-webkit-scrollbar{display:none}
@@ -88,7 +89,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 <!-- library -->
 <section id="kepter" class="kepernyo">
   <div class="fejlec"><button class="gomb vissza" data-ugras="menu">‹ Menü</button><h2>Képtár</h2><span></span></div>
-  <div class="tipus" id="tipus"></div><div class="fulek" id="stilus"></div><div class="fulek" id="fulek"></div><div class="racs" id="racs"></div></section>
+  <div class="tipus" id="tipus"></div><div class="fulek" id="fulek"></div><div class="racs" id="racs"></div></section>
 <!-- coloring -->
 <section id="festo" class="kepernyo">
   <div class="fejlec"><button class="gomb vissza" data-ugras="kepter">‹ Képtár</button><h2 id="festoCim"></h2><span class="jobb" id="szazalek"></span></div>
