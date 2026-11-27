@@ -1,7 +1,7 @@
 // Számfestő – web version (iPhone Safari). Same data as the Unity game: kepek/<id>/adat.json + regiok.bin (gzip uint16).
 "use strict";
 const $ = s => document.querySelector(s);
-const KATEGORIAK = ["Mind", "Festmények", "Mesék", "Űr", "Hősök", "Állatok", "Virágok", "Tájak", "Városok", "Ünnepek", "Mandalák"];
+const KATEGORIAK = ["Mind", "Festmények", "Mesék", "Űr", "Hősök", "Járművek", "Állatok", "Virágok", "Tájak", "Városok", "Ünnepek", "Mandalák"];
 
 // ------------------------------------------------------------ settings (saved on the phone)
 const B = {
