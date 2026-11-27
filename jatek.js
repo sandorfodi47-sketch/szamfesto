@@ -69,7 +69,7 @@ function kepterRajzol() {
     const p = szazalekOf(kep.id), d = document.createElement("div"); d.className = "kartya";
     d.innerHTML = `<div class="k"><img src="kepek/${kep.id}/kicsi.jpg" loading="lazy"><div class="feher" style="opacity:${(1 - p) * .92}"></div>` +
       `<img src="kepek/${kep.id}/kicsi_vonal.png" loading="lazy" onerror="this.remove()"></div>` +
-      (kep.festmeny ? `<span class="jel">Festmény</span>` : "") + `<p class="nev">${kep.cim || ""}</p><p>${p >= .999 ? "Kész ✓" : p > 0 ? Math.round(p * 100) + "%" : "Új"}</p>`;
+      (kep.festmeny ? `<span class="jel">Festmény</span>` : "") + `<p class="nev">${kep.cim || ""}</p><p>${p >= .999 ? "Kész ✓" : p > 0 ? Math.round(p * 100) + "%" : "Új"}<span class="adat">${kep.szin ? " · " + kep.szin + " szín · " + kep.mezo + " mező" : ""}</span></p>`;
     d.onclick = () => festo.nyit(kep); racs.appendChild(d);
   }
 }
