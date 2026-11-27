@@ -37,6 +37,8 @@ function ment(id, kesz) {
   let s = ""; for (const x of b) s += String.fromCharCode(x);
   try { localStorage.setItem("kep_" + id, btoa(s)); localStorage.setItem("kep_" + id + "_p", (db / Math.max(1, ossz)).toFixed(3)); } catch (e) {}
 }
+// storage key: a replaced picture (higher "verzio") gets a fresh key, so old progress is not applied to a new field map
+const tarolo = kep => kep.id + ((kep.verzio || 1) > 1 ? "v" + kep.verzio : "");
 const szazalekOf = id => { try { return +(localStorage.getItem("kep_" + id + "_p") || 0); } catch (e) { return 0; } };
 
 // ------------------------------------------------------------ loading
@@ -76,7 +78,7 @@ function kepterRajzol() {
   const racs = $("#racs"); racs.innerHTML = "";
   for (const kep of ebben) {
     if (aktKat !== "Mind" && kep.kat !== aktKat) continue;
-    const p = szazalekOf(kep.id), d = document.createElement("div"); d.className = "kartya";
+    const p = szazalekOf(tarolo(kep)), d = document.createElement("div"); d.className = "kartya";
     d.innerHTML = `<div class="k"><img src="kepek/${kep.id}/kicsi.jpg" loading="lazy"><div class="feher" style="opacity:${(1 - p) * .92}"></div>` +
       `<img src="kepek/${kep.id}/kicsi_vonal.png" loading="lazy" onerror="this.remove()"></div>` +
       `<p class="nev">${kep.cim || ""}</p><p>${p >= .999 ? "Kész ✓" : p > 0 ? Math.round(p * 100) + "%" : "Új"}<span class="adat">${kep.szin ? " · " + kep.szin + " szín · " + kep.mezo + " mező" : ""}</span></p>`;
@@ -94,7 +96,7 @@ function beallRajzol() {
     l.appendChild(s);
   }
   const t = document.createElement("button"); t.className = "gomb torol"; t.textContent = "Haladás törlése (minden kép)";
-  t.onclick = () => { if (t.dataset.k) { for (const x of katalogus) { localStorage.removeItem("kep_" + x.id); localStorage.removeItem("kep_" + x.id + "_p"); } t.textContent = "Törölve ✓"; }
+  t.onclick = () => { if (t.dataset.k) { for (const x of katalogus) { localStorage.removeItem("kep_" + tarolo(x)); localStorage.removeItem("kep_" + tarolo(x) + "_p"); } t.textContent = "Törölve ✓"; }
     else { t.dataset.k = 1; t.textContent = "Biztosan? Koppints újra"; } };
   l.appendChild(t);
 }
@@ -132,7 +134,7 @@ const festo = (() => {
     bbox = new Int32Array((R + 1) * 4); for (let r = 0; r <= R; r++) { bbox[r * 4] = 1e9; bbox[r * 4 + 1] = 1e9; bbox[r * 4 + 2] = -1; bbox[r * 4 + 3] = -1; }
     for (let i = 0; i < reg.length; i++) { const r = reg[i]; regPix[hely[r]++] = i; const x = i % W, y = (i / W) | 0, o = r * 4;
       if (x < bbox[o]) bbox[o] = x; if (y < bbox[o + 1]) bbox[o + 1] = y; if (x > bbox[o + 2]) bbox[o + 2] = x; if (y > bbox[o + 3]) bbox[o + 3] = y; }
-    kesz = haladas(kep.id, R); maradek = new Int32Array(a.pal.length + 1);
+    kesz = haladas(tarolo(kep), R); K.tid = tarolo(kep); maradek = new Int32Array(a.pal.length + 1);
     K.elo = new Uint8Array(R + 1); for (const e of (a.elo || [])) { K.elo[e] = 1; kesz[e] = 1; }   // tiny details: painted from the start, not counted
     for (let r = 1; r <= R; r++) if (!kesz[r]) maradek[K.szin[r]]++;
     // paint layer
@@ -267,7 +269,7 @@ const festo = (() => {
       if (!talalt) { if (r && !kesz[r]) { uzen(`Ez a ${K.szin[r]}. szín mezője`); if (navigator.vibrate) navigator.vibrate(30); } return; }
       r = talalt;
     }
-    kesz[r] = 1; maradek[valasztott]--; festRegio(r, false); frissitTeglalap([r]); ment(K.id, kesz); frissitSzazalek(); palettaAllapot();
+    kesz[r] = 1; maradek[valasztott]--; festRegio(r, false); frissitTeglalap([r]); ment(K.tid, kesz); frissitSzazalek(); palettaAllapot();
     if (maradek[valasztott] === 0) {
       if (maradekOsszes() === 0) { uzen("Gratulálok, kész a kép! 🎉"); rajzKell = true; }
       else if (B.get("autoszin", 0) === 0) { for (let c = 1; c < maradek.length; c++) if (maradek[c] > 0) { valaszt(c); break; } }
