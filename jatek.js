@@ -55,14 +55,20 @@ let katalogus = [];
 })();
 
 // ------------------------------------------------------------ library
-let aktKat = "Mind", aktTipus = "festmeny";   // two kinds: paintings (no black lines) and colouring pages (bold black lines)
+let aktKat = "Mind", aktTipus = "festmeny", aktStilus = "mind";   // two kinds: paintings (no black lines) and colouring pages (bold black lines)
 function kepterRajzol() {
   const tipus = $("#tipus"); tipus.innerHTML = "";
   for (const [t, nev] of [["festmeny", "Festés"], ["kifesto", "Rajzolás"]]) {
     const b = document.createElement("button"); b.className = "tip" + (t === aktTipus ? " be" : ""); b.textContent = nev;
     b.onclick = () => { aktTipus = t; aktKat = "Mind"; kepterRajzol(); }; tipus.appendChild(b);
   }
-  const ebben = katalogus.filter(x => (x.festmeny ? "festmeny" : "kifesto") === aktTipus);
+  // painting style inside Festés: fully painted vs machine-painted (flat patches)
+  const stil = $("#stilus"); stil.innerHTML = ""; stil.style.display = aktTipus === "festmeny" ? "" : "none";
+  for (const [s, nev] of [["mind", "Mind"], ["festett", "Festett"], ["gepi", "Gépi festés"]]) {
+    const b = document.createElement("button"); b.className = "ful" + (s === aktStilus ? " be" : ""); b.textContent = nev;
+    b.onclick = () => { aktStilus = s; aktKat = "Mind"; kepterRajzol(); }; stil.appendChild(b);
+  }
+  const ebben = katalogus.filter(x => (x.festmeny ? "festmeny" : "kifesto") === aktTipus && (aktTipus !== "festmeny" || aktStilus === "mind" || (x.stilus || "gepi") === aktStilus));
   const fulek = $("#fulek"); fulek.innerHTML = "";
   for (const k of KATEGORIAK) {
     if (k !== "Mind" && !ebben.some(x => x.kat === k)) continue;
