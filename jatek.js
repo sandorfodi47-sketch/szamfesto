@@ -69,7 +69,7 @@ function kepterRajzol() {
     const p = szazalekOf(kep.id), d = document.createElement("div"); d.className = "kartya";
     d.innerHTML = `<div class="k"><img src="kepek/${kep.id}/kicsi.jpg" loading="lazy"><div class="feher" style="opacity:${(1 - p) * .92}"></div>` +
       `<img src="kepek/${kep.id}/kicsi_vonal.png" loading="lazy" onerror="this.remove()"></div>` +
-      (kep.festmeny ? `<span class="jel">Festmény</span>` : "") + `<p>${p >= .999 ? "Kész ✓" : p > 0 ? Math.round(p * 100) + "%" : "Új"}</p>`;
+      (kep.festmeny ? `<span class="jel">Festmény</span>` : "") + `<p class="nev">${kep.cim || ""}</p><p>${p >= .999 ? "Kész ✓" : p > 0 ? Math.round(p * 100) + "%" : "Új"}</p>`;
     d.onclick = () => festo.nyit(kep); racs.appendChild(d);
   }
 }
@@ -103,7 +103,7 @@ const festo = (() => {
   const kepTolt = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 
   async function nyit(kep) {
-    mutat("festo"); $("#festoCim").textContent = ""; $("#szazalek").textContent = "…";
+    mutat("festo"); $("#festoCim").textContent = kep.cim || ""; $("#szazalek").textContent = "…";
     const a = await (await fetch(`kepek/${kep.id}/adat.json`)).json();
     const reg = await gunzip(await (await fetch(`kepek/${kep.id}/regiok.bin`)).arrayBuffer());
     const W = a.w, H = a.h, R = a.regiok.length;
@@ -275,6 +275,16 @@ const festo = (() => {
   cv.addEventListener("pointerup", fel); cv.addEventListener("pointercancel", fel);
   cv.addEventListener("wheel", e => { e.preventDefault(); nagyit(Math.pow(1.0015, -e.deltaY), e.offsetX, e.offsetY); }, { passive: false });
   document.addEventListener("gesturestart", e => e.preventDefault());   // iOS: no page zoom
+  // mouse drag-scroll for the colour row (fingers scroll it natively)
+  (function huzhato(el) {
+    let le = null, x0 = 0, s0 = 0, huzott = false;
+    el.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; le = e.pointerId; x0 = e.clientX; s0 = el.scrollLeft; huzott = false; });
+    el.addEventListener("pointermove", e => { if (e.pointerId !== le) return; const d = e.clientX - x0; if (Math.abs(d) > 5) huzott = true; el.scrollLeft = s0 - d; });
+    const vege = e => { if (e.pointerId === le) le = null; };
+    el.addEventListener("pointerup", vege); el.addEventListener("pointerleave", vege);
+    el.addEventListener("click", e => { if (huzott) { e.stopPropagation(); e.preventDefault(); huzott = false; } }, true);
+    el.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  })(document.getElementById("paletta"));
 
   return { nyit, leall() { fut = false; } };
 })();

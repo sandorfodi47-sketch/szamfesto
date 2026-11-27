@@ -19,7 +19,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .kepernyo.lat{display:flex}
 /* header shared by every screen */
 .fejlec{flex:0 0 auto;height:56px;display:grid;grid-template-columns:110px 1fr 110px;align-items:center;padding:0 10px;border-bottom:1px solid var(--line);background:var(--bg)}
-.fejlec h2{margin:0;text-align:center;font-size:19px}
+.fejlec h2{margin:0;text-align:center;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fejlec .jobb{text-align:right;font-weight:700;font-size:15px}
 .gomb{font:inherit;font-weight:700;border:0;border-radius:14px;background:var(--card);color:var(--ink);min-height:44px;padding:0 16px;box-shadow:0 2px 0 #0001}
 .gomb:active{transform:translateY(1px);filter:brightness(.96)}
@@ -47,11 +47,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .kartya img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .kartya .feher{position:absolute;inset:0;background:#fff}
 .kartya p{margin:7px 0 2px;text-align:center;font-weight:800;font-size:14px}
+.kartya .nev{margin:6px 0 0;font-weight:700;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kartya .jel{position:absolute;top:12px;left:12px;background:#2a2452;color:#fff;font-size:11px;font-weight:700;border-radius:8px;padding:3px 7px}
 /* coloring */
 #vaszonDoboz{flex:1;position:relative;overflow:hidden;background:#fff;touch-action:none}
 #vaszon{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.paletta{flex:0 0 auto;display:flex;gap:10px;overflow-x:auto;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:#f7f4f0;border-top:1px solid var(--line);scrollbar-width:none}
+.paletta{flex:0 0 auto;display:flex;touch-action:pan-x;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;cursor:grab;gap:10px;overflow-x:auto;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:#f7f4f0;border-top:1px solid var(--line);scrollbar-width:none}
 .paletta::-webkit-scrollbar{display:none}
 .kor{flex:0 0 auto;width:52px;height:52px;border-radius:50%;border:2px solid #0003;font:inherit;font-weight:800;font-size:17px;position:relative;background:var(--c)}
 .kor.be{outline:4px solid var(--ink);outline-offset:2px}
