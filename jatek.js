@@ -1,6 +1,14 @@
 // Számfestő – web version (iPhone Safari). Same data as the Unity game: kepek/<id>/adat.json + regiok.bin (gzip uint16).
 "use strict";
 const $ = s => document.querySelector(s);
+// self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
+// latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
+const BUILD = "1795868548";
+fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
+  t = t.trim(); if (!t || t === BUILD) return;
+  try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
+  location.replace(location.pathname + "?v=" + t + location.hash);
+}).catch(() => {});
 const KATEGORIAK = ["Mind", "Mesék", "Űr", "Hősök", "Járművek", "Állatok", "Virágok", "Tájak", "Városok", "Ünnepek", "Csendéletek", "Mandalák"];
 
 // ------------------------------------------------------------ settings (saved on the phone)
