@@ -15,7 +15,7 @@ const beallitasok = [
   ["erosseg", "Kiemelés erőssége", ["Halvány", "Erős"], 0],
   ["autoszin", "Kész szín után a következő", ["Be", "Ki"], 0],
 ];
-const szamKuszob = () => [16, 12, 9][B.get("szammeret", 1)];
+const szamKuszob = () => [20, 15, 11][B.get("szammeret", 1)];   // a number shows only once it is comfortably readable
 const szamSzorzo = () => [.85, 1, 1.25][B.get("szammeret", 1)];
 
 // ------------------------------------------------------------ screens
@@ -155,6 +155,7 @@ const festo = (() => {
     K = { id: kep.id, W, H, R, reg, pal: a.pal, festmeny: !!a.festmeny,
           szin: new Uint8Array(R + 1), lx: new Float32Array(R + 1), ly: new Float32Array(R + 1), ls: new Float32Array(R + 1) };
     a.regiok.forEach((r, i) => { K.szin[i + 1] = r[0]; K.lx[i + 1] = r[1]; K.ly[i + 1] = r[2]; K.ls[i + 1] = r[3]; });
+    { const m = Array.from(K.ls.slice(1)).sort((x, y) => x - y); K.plafon = m.length ? m[m.length >> 2] * 2 : 40; }   // biggest number at most twice the usual small one
     // pixel lists and bounding boxes per field
     const db = new Uint32Array(R + 2); for (let i = 0; i < reg.length; i++) db[reg[i]]++;
     regKezd = new Uint32Array(R + 2); for (let r = 1; r <= R + 1; r++) regKezd[r] = regKezd[r - 1] + db[r - 1];
@@ -218,7 +219,7 @@ const festo = (() => {
     overCtx.putImageData(overImg, 0, 0);
   }
   function hatarPont(j) { const o = hPix[j] * 4, d = overImg.data, lat = !(kesz[hA[j]] && kesz[hB[j]]);
-    d[o] = 120; d[o + 1] = 118; d[o + 2] = 130; d[o + 3] = lat ? 150 : 0; }
+    d[o] = 95; d[o + 1] = 93; d[o + 2] = 105; d[o + 3] = lat ? 205 : 0; }
   function hatarFrissit(r) {
     let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; const W = K.W;
     for (let i = hKezd[r]; i < hKezd[r + 1]; i++) { const j = hLista[i]; hatarPont(j); const p = hPix[j], x = p % W, y = (p / W) | 0;
@@ -270,13 +271,12 @@ const festo = (() => {
     // numbers: only unpainted fields that are big enough on screen and inside the view
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const kusz = szamKuszob(), szor = szamSzorzo(), eros = B.get("kontraszt", 0) === 1, cw = cv.width, ch = cv.height;
-    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = eros ? "#120f18" : "#4a4352";
-    if (eros) { ctx.strokeStyle = "#ffffffd0"; ctx.lineWidth = 3 * dpr; }
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = eros ? "#000" : "#141414";   // plain black, normal weight (canvas text is redrawn sharp at every zoom)
     for (let r = 1; r <= K.R; r++) {
       if (kesz[r]) continue; const px = K.ls[r] * szor * skala; if (px < kusz) continue;
       const x = (tx + K.lx[r] * skala) * dpr, y = (ty + K.ly[r] * skala) * dpr; if (x < -40 || y < -40 || x > cw + 40 || y > ch + 40) continue;
-      ctx.font = `600 ${Math.min(px, 40) * dpr}px -apple-system,system-ui,sans-serif`;
-      if (eros) ctx.strokeText(K.szin[r], x, y); ctx.fillText(K.szin[r], x, y);
+      ctx.font = `500 ${Math.min(px, K.plafon * szor * skala, 44) * dpr}px -apple-system,system-ui,sans-serif`;
+      ctx.fillText(K.szin[r], x, y);
     }
   }
   const maradekOsszes = () => { let s = 0; for (let c = 1; c < maradek.length; c++) s += maradek[c]; return s; };
