@@ -115,7 +115,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .csempe img{width:100%;max-width:150px;aspect-ratio:1;object-fit:contain}
 .csempe b{font-size:18px}
 .csempe:active{transform:translateY(2px);box-shadow:0 1px 0 #d9bf94}
-.menu-beall{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));background:none;border:0;font:inherit;font-weight:700;color:var(--muted);padding:10px 16px}
+/* bottom row of the menu: small real buttons (settings, version history) */
+.menu-also{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;padding:0 12px}
+.also-gomb{background:var(--card);border:2px solid #d9bf94;border-radius:14px;box-shadow:0 3px 0 #d9bf94;font:inherit;font-size:14px;font-weight:800;color:var(--ink);padding:9px 14px;white-space:nowrap}
+.also-gomb b{color:var(--teal)}
+.also-gomb:active{transform:translateY(2px);box-shadow:0 1px 0 #d9bf94}
 /* version history button (menu, bottom right) and table */
 .verzio-gomb{background:none;border:0;font:inherit;font-size:13px;color:var(--muted);text-shadow:none;padding:8px}
 .verzio-gomb b{color:var(--teal)}
@@ -170,8 +174,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
     <button class="csempe hamarosan"><img src="gui/menu/ajandekok.png" alt=""><b>Ajándékok</b></button>
     <button class="csempe" data-ugras="bolt"><img src="gui/menu/bolt.png" alt=""><b>Bolt</b></button>
   </div>
-  <button class="menu-beall" data-ugras="beall">⚙ Beállítások</button>
-  <button class="verzio verzio-gomb" id="verzioGomb">Verziótörténet · <b class="verzioSzam">v1.6</b></button></section>
+  <div class="menu-also">
+    <button class="also-gomb" data-ugras="beall">⚙ Beállítások</button>
+    <button class="also-gomb" id="verzioGomb">🕘 Verziótörténet · <b class="verzioSzam">v1.6</b></button>
+  </div></section>
 <!-- library -->
 <section id="kepter" class="kepernyo">
   <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Képtár</h2><span></span></div>
@@ -203,6 +209,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Beállítások</h2><span></span></div>
   <div class="lista" id="beallLista"></div></section>
 <div class="uzenet" id="uzenet"></div>
-<script src="jatek.js?v=1795861537"></script>
+<script src="jatek.js?v=1795861789"></script>
 </body>
 </html>
