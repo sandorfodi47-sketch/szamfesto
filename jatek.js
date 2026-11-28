@@ -20,7 +20,8 @@ const szamSzorzo = () => [.85, 1, 1.25][B.get("szammeret", 1)];
 
 // ------------------------------------------------------------ screens
 function mutat(id) { document.querySelectorAll(".kepernyo").forEach(e => e.classList.toggle("lat", e.id === id));
-  if (id !== "festo") festo.leall(); if (id === "kepter") kepterRajzol(); if (id === "beall") beallRajzol(); }
+  if (id !== "festo") festo.leall(); if (id === "kepter") kepterRajzol(); if (id === "sajat") sajatOldal(); if (id === "beall") beallRajzol();
+  if (id === "kepter" || id === "sajat") $("#festo .vissza").dataset.ugras = id; }
 document.addEventListener("click", e => { const b = e.target.closest("[data-ugras]"); if (b) mutat(b.dataset.ugras); });
 function uzen(s) { const u = $("#uzenet"); u.textContent = s; u.classList.add("lat"); clearTimeout(uzen.t); uzen.t = setTimeout(() => u.classList.remove("lat"), 1600); }
 
@@ -51,6 +52,7 @@ async function eloMent(tid, blob) {
   if (ELO[tid]) URL.revokeObjectURL(ELO[tid]); ELO[tid] = URL.createObjectURL(blob);
   try { const db = await eloDb(); db.transaction("kepek", "readwrite").objectStore("kepek").put(blob, tid); } catch (e) {}
   if ($("#kepter").classList.contains("lat")) kepterRajzol();   // the preview is ready a moment after leaving the painter
+  if ($("#sajat").classList.contains("lat")) sajatOldal();
 }
 const szazalekOf = id => { try { return +(localStorage.getItem("kep_" + id + "_p") || 0); } catch (e) { return 0; } };
 
@@ -92,13 +94,9 @@ function kepterRajzol() {
     const b = document.createElement("button"); b.className = "ful meg" + (aktKat === MEGLEP ? " be" : "");
     b.textContent = (MEG.kulcs ? "🔓" : "🎁") + " Meglepetés"; b.onclick = () => { aktKat = MEGLEP; kepterRajzol(); }; fulek.appendChild(b);
   }
-  {   // own pictures made from photos on this phone
-    const b = document.createElement("button"); b.className = "ful sajat" + (aktKat === SAJAT ? " be" : "");
-    b.textContent = "📷 " + SAJAT; b.onclick = () => { aktKat = SAJAT; kepterRajzol(); }; fulek.appendChild(b);
-  }
   const racs = $("#racs"); racs.innerHTML = "";
   if (aktKat === MEGLEP) return meglepetesRajzol(racs);
-  if (aktKat === SAJAT) return sajatRajzol(racs);
+  if (aktKat === SAJAT) aktKat = "Mind";
   for (const kep of ebben) {
     if (aktKat !== "Mind" && kep.kat !== aktKat) continue;
     racs.appendChild(kartya(kep));
@@ -232,7 +230,7 @@ async function sajatTorol(id) {
   const db = await sajatDb();
   await new Promise(ok => { const t = db.transaction("kepek", "readwrite"); t.objectStore("kepek").delete(id); t.oncomplete = ok; t.onerror = ok; });
   try { localStorage.removeItem("kep_" + id); localStorage.removeItem("kep_" + id + "_p"); } catch (e) {}
-  await sajatTolt(); kepterRajzol();
+  await sajatTolt(); sajatOldal();
 }
 sajatTolt();
 
@@ -372,7 +370,7 @@ function sajatRajzol(racs) {
       const e = await atalakit(fajl, szint, t => { allas.textContent = t; });
       const id = "s_" + Date.now().toString(36), cim = "Saját kép " + (SAJ.kepek.length + 1);
       e.adat.cim = cim; await sajatMent({ id, cim, ido: Date.now(), ...e });
-      await sajatTolt(); kepterRajzol(); uzen("Kész! Festhető a Saját képek között.");
+      await sajatTolt(); sajatOldal(); uzen("Kész! Festhető a Saját képek között.");
     } catch (err) { allas.textContent = "Ezt a képet nem sikerült átalakítani."; gombok.forEach(x => x.disabled = false); }
   };
   racs.appendChild(uj);
@@ -385,7 +383,8 @@ function sajatRajzol(racs) {
 }
 
 // ------------------------------------------------------------ main menu tiles
-$("#menuSajat").onclick = () => { aktKat = SAJAT; mutat("kepter"); };
+$("#menuSajat").onclick = () => mutat("sajat");
+function sajatOldal() { const r = $("#sajatRacs"); r.innerHTML = ""; sajatRajzol(r); }
 
 // ------------------------------------------------------------ shop (prototype: nothing is charged yet)
 document.addEventListener("click", e => { if (e.target.closest(".hamarosan")) uzen("Hamarosan! A fizetés még nincs bekötve."); });
