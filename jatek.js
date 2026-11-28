@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795876517";
+const BUILD = "1795895552";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -14,6 +14,7 @@ fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text
 // version history) is swapped from this table by a watcher. Picture titles stay in their original language.
 const NYELV = (() => { try { return localStorage.getItem("nyelv") === "en" ? "en" : "hu"; } catch (e) { return "hu"; } })();
 const EN = {
+  "Hangjelzések javítva: rossz mezőnél mindig a jelzőhang szól (nem fest ki helyette egy szomszéd mezőt), minden gomb koppint, a hangok már az első érintésre szólnak": "Sound signals fixed: a wrong field always plays its warning (it no longer paints a neighbouring field instead), every button taps, sounds play from the very first touch",
   // picture titles
   "A citromos udvar": "The Lemon Courtyard",
   "A domboldali sikló": "The Hillside Funicular",
@@ -231,11 +232,12 @@ const beallitasok = [
 const HANG_NEVEK = ["ecset_1", "ecset_2", "ecset_3", "rossz_mezo", "szin_kesz", "kep_kesz", "gomb", "erme", "ajandek", "uzenet"];
 const HANGOK = {}; let hangCtx = null;
 function hangIndit() {
-  if (hangCtx) { if (hangCtx.state === "suspended") hangCtx.resume(); return; }
+  if (hangCtx) { if (hangCtx.state !== "running") hangCtx.resume().catch(() => {}); return; }
   try { hangCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
   HANG_NEVEK.forEach(n => fetch(`hangok/${n}.wav?v=6`).then(r => r.arrayBuffer())
     .then(b => new Promise((ok, hiba) => hangCtx.decodeAudioData(b, ok, hiba))).then(buf => { HANGOK[n] = buf; }).catch(() => {}));
 }
+hangIndit();   // load and decode right away, so the very first tap already has its sound (the context starts on the first touch)
 ["pointerdown", "touchend", "keydown"].forEach(e => document.addEventListener(e, hangIndit, { capture: true, passive: true }));
 function hang(n, hangero = .7) {
   if (B.get("hang", 0) !== 0) return;
@@ -253,7 +255,7 @@ function mutat(id) { document.querySelectorAll(".kepernyo").forEach(e => e.class
   if (id === "kepter" || id === "sajat") $("#festo .vissza").dataset.ugras = id; }
 document.addEventListener("click", e => { const b = e.target.closest("[data-ugras]"); if (b) mutat(b.dataset.ugras); });
 document.querySelectorAll(".nyelv button").forEach(b => { b.classList.toggle("be", b.dataset.ny === NYELV); b.onclick = () => { if (b.dataset.ny !== NYELV) nyelvValt(b.dataset.ny); }; });
-document.addEventListener("click", e => { if (e.target.closest(".csempe, .also-gomb, .vissza, .csomag, .premium, .kisgomb, .tip, .ful, .gomb")) hang("gomb", .5); });
+document.addEventListener("click", e => { if (e.target.closest(".csempe, .also-gomb, .vissza, .csomag, .premium, .kisgomb, .tip, .ful, .gomb, .kartya, #paletta .kor, .nyelv button, #beall .sor button, .fatyol2 button")) hang("gomb", .5); });
 function uzen(s) { const u = $("#uzenet"); u.textContent = s; u.classList.add("lat"); clearTimeout(uzen.t); uzen.t = setTimeout(() => u.classList.remove("lat"), 1600); }
 
 let K = null;   // the open picture (shared with progress saving)
@@ -654,6 +656,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.2", "2026.11.29.", [
+    ["20:50", "Hangjelzések javítva: rossz mezőnél mindig a jelzőhang szól (nem fest ki helyette egy szomszéd mezőt), minden gomb koppint, a hangok már az első érintésre szólnak"],
     ["15:20", "Nyelvválasztó a főmenüben (magyar / angol), új érme a számlálóban"],
     ["14:20", "Minden telefonra és tabletre igazított képernyők (iPhone, iPad, Samsung, Pixel és a többi): a menü, a Képtár, a Bolt és a Beállítások minden kijelzőn rendesen elfér; tableten 3 oszlopos Képtár"],
   ]],
@@ -914,7 +917,10 @@ const festo = (() => {
     const x = Math.floor((cx - tx) / skala), y = Math.floor((cy - ty) / skala);
     if (x < 0 || y < 0 || x >= K.W || y >= K.H) return;
     let r = K.reg[y * K.W + x];
-    if (!r || K.szin[r] !== valasztott || kesz[r]) {         // tapped a line or next to the field: look around a little
+    if (r && !kesz[r] && K.szin[r] !== valasztott) {           // an unpainted field of another colour: that's a wrong tap, never paint a neighbour instead
+      uzen(`Ez a ${K.szin[r]}. szín mezője`); hang("rossz_mezo", .6); if (navigator.vibrate) navigator.vibrate(30); return;
+    }
+    if (!r || kesz[r]) {         // tapped a line or an already painted field: look around a little for the chosen colour
       const rad = Math.max(2, Math.round(6 / skala)); let talalt = 0;
       for (let d = 1; d <= rad && !talalt; d++) for (let dy = -d; dy <= d && !talalt; dy++) for (let dx = -d; dx <= d; dx++) {
         const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= K.W || yy >= K.H) continue;
@@ -973,5 +979,7 @@ const festo = (() => {
     cx.putImageData(img, 0, 0);
     const tid = K.tid; c.toBlob(b => { if (b) eloMent(tid, b); }, "image/jpeg", .85);
   }
-  return { nyit, leall() { if (fut) eloKep(); fut = false; } };
+  // test hook (used by the automated sound test): tap the middle pixel of field r as a finger would
+  function koppintMezo(r) { const n = regKezd[r + 1] - regKezd[r]; const i = regPix[regKezd[r] + (n >> 1)]; koppint((i % K.W + .5) * skala + tx, (((i / K.W) | 0) + .5) * skala + ty); }
+  return { nyit, leall() { if (fut) eloKep(); fut = false; }, teszt: () => ({ K, kesz, maradek, valaszt, koppintMezo }) };
 })();
