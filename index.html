@@ -174,6 +174,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .logo.szoveges i{font-size:min(5.4vw,4.2vh,60px);color:#6b5442;margin-top:.25em}
 .logo.szoveges .pottyok{display:flex;gap:min(3.4vw,34px);margin-top:min(2.4vw,22px)}
 .logo.szoveges .pottyok span{width:min(1.7vw,15px);height:min(1.7vw,15px);border-radius:50%}
+#eszkozok{display:flex;justify-content:center;gap:10px;margin:8px 8px 0}
+.eszk{display:flex;align-items:center;gap:6px;background:var(--card);border:2px solid #c9a876;border-radius:14px;padding:6px 14px;font:inherit;font-weight:800;font-size:15px;box-shadow:0 3px 0 #c9a876;color:var(--ink)}
+.eszk.be{background:var(--teal);color:#fff;border-color:#174640;box-shadow:0 3px 0 #174640}.eszk span{font-size:20px}
+.bombaJel{position:absolute;font-size:44px;z-index:4;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+.csepp{position:absolute;border-radius:50%;pointer-events:none;z-index:3;transform:translate(-50%,-50%)}
+.lenyit{width:26px;height:26px;border:0;border-radius:9px;background:var(--teal);color:#fff;font-size:12px;margin-left:6px;display:grid;place-items:center;padding:0}
+.keszlet-lap{position:fixed;z-index:9;width:220px;background:var(--card);border:2px solid #c9a876;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px}
+.keszlet-lap .ks{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line);font-weight:700;color:var(--ink)}
+.keszlet-lap .ki{font-size:24px;width:32px;text-align:center}.keszlet-lap .ks b{margin-left:auto;font-size:20px;color:var(--teal)}
+.ks-bolt{display:block;width:100%;margin-top:6px;border:0;background:var(--teal);color:#fff;border-radius:11px;padding:9px;font:inherit;font-weight:800}
+.segitseg{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:2px solid #d9bf94;border-radius:16px;padding:10px 12px;margin-bottom:10px;font:inherit;color:var(--ink);text-align:left}
+.segitseg .ki{font-size:36px;width:48px;text-align:center}.segitseg .sz b{display:block;font-size:17px}.segitseg small{display:block;font-size:12px;color:#6b5442;font-weight:600}
+.segitseg .ar{margin-left:auto;background:var(--teal);color:#fff;border-radius:11px;padding:8px 10px;font-weight:800;display:flex;align-items:center;gap:4px;white-space:nowrap}.segitseg .ar img{width:20px;height:20px;object-fit:contain}
+.eszk b{background:#e0a94a;color:#263b35;border-radius:9px;padding:0 7px;font-size:13px}
+.fold{position:absolute;inset:0;pointer-events:none;z-index:3}
+.adm-sorok{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}.adm-sorok .s{grid-column:1/-1;padding:6px 4px}.adm-sorok .gomb{width:100%;min-width:0;min-height:40px;font-size:14px;padding:4px 6px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -184,7 +200,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 <!-- menu -->
 <section id="menu" class="kepernyo"><div class="papir"></div>
   <div class="nyelv"><button data-ny="hu"><svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#477050"/><rect width="3" height="1.333" fill="#fff"/><rect width="3" height=".667" fill="#ce2939"/></svg>HU</button><button data-ny="en"><svg viewBox="0 0 60 30"><clipPath id="ukt"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath><path d="M0,0v30h60v-30z" fill="#012169"/><path d="M0,0 60,30M60,0 0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 60,30M60,0 0,30" clip-path="url(#ukt)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></svg>EN</button></div><div class="logo" role="img" aria-label="Színekre bontva, avagy a számok története"></div>
-  <span class="erme-szaml menu-erme"><img src="gui/bolt/erme.png?v=5" alt="Festékérme"><b class="ermeSzam">0</b></span>
+  <span class="erme-szaml menu-erme"><img src="gui/bolt/erme.png?v=5" alt="Festékérme"><b class="ermeSzam">0</b><button class="lenyit" aria-label="Segítségek">▼</button></span>
   <div class="csempek">
     <button class="csempe" data-ugras="kepter"><img src="gui/menu/keptar.png" alt=""><b>Képtár</b></button>
     <button class="csempe" id="menuSajat"><img src="gui/menu/sajat-kepek.png" alt=""><b>Saját képek</b></button>
@@ -210,10 +226,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   <div class="racs" id="sajatRacs"></div></section>
 <!-- shop (prototype: buttons answer, payments are not connected yet) -->
 <section id="bolt" class="kepernyo">
-  <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Bolt</h2><span class="jobb"><span class="erme-szaml"><img src="gui/bolt/erme.png?v=5" alt="Festékérme"><b class="ermeSzam">0</b></span></span></div>
+  <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Bolt</h2><span class="jobb"><span class="erme-szaml"><img src="gui/bolt/erme.png?v=5" alt="Festékérme"><b class="ermeSzam">0</b><button class="lenyit" aria-label="Segítségek">▼</button></span></span></div>
   <div class="boltlista">
     <div class="teszt-sav">🎉 Tesztidőszak: most minden kép ingyenes, nem kell érme</div>
     <button class="premium hamarosan"><b>Prémium · 299 Ft/hó</b><span>Minden kép, korlátlan Saját kép, ajándékok, felhős mentés</span></button>
+    <div class="bolt-cim" id="segitsegCim"><div><b>Segítségek</b><i>érméért</i></div></div>
+    <button class="segitseg" data-fajta="seged" data-db="1" data-ar="1"><span class="ki">💡</span><span class="sz"><b>1 segéd</b><small>Egy képen kiemeli a kiválasztott szín mezőit, a kép végéig</small></span><span class="ar">1 <img src="gui/bolt/erme.png?v=5" alt=""></span></button>
+    <button class="segitseg" data-fajta="seged" data-db="5" data-ar="4"><span class="ki">💡</span><span class="sz"><b>5 segéd</b><small>5 képhez</small></span><span class="ar">4 <img src="gui/bolt/erme.png?v=5" alt=""></span></button>
+    <button class="segitseg" data-fajta="bomba" data-db="1" data-ar="3"><span class="ki">💣</span><span class="sz"><b>1 bomba</b><small>Becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek</small></span><span class="ar">3 <img src="gui/bolt/erme.png?v=5" alt=""></span></button>
+    <button class="segitseg" data-fajta="bomba" data-db="5" data-ar="12"><span class="ki">💣</span><span class="sz"><b>5 bomba</b></span><span class="ar">12 <img src="gui/bolt/erme.png?v=5" alt=""></span></button>
     <div class="bolt-cim"><div><b>Festékérmék</b><i>sosem járnak le</i></div><button class="kisgomb info" id="boltInfo" aria-label="Információ az érmékről"></button></div>
     <button class="csomag hamarosan"><img src="gui/bolt/99-tasak.png" alt="Tasak"><b>99</b><span>199 Ft</span></button>
     <button class="csomag hamarosan"><img src="gui/bolt/199-ladika.png" alt="Ládika"><b>199</b><span>349 Ft</span></button>
@@ -225,7 +246,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 <section id="beall" class="kepernyo">
   <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Beállítások</h2><span></span></div>
   <div class="lista" id="beallLista"></div></section>
+<div class="keszlet-lap" id="keszletLap" hidden>
+    <div class="ks"><span class="ki">💡</span>Segéd<b class="dbSeged">0</b></div>
+    <div class="ks"><span class="ki">💣</span>Bomba<b class="dbBomba">0</b></div>
+    <button class="ks-bolt" id="keszletBolt">Bolt › Segítségek</button>
+  </div>
 <div class="uzenet" id="uzenet"></div>
-<script src="jatek.js?v=1795895552"></script>
+<script src="jatek.js?v=1795897389"></script>
 </body>
 </html>

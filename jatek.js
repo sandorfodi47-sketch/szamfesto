@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795895552";
+const BUILD = "1795897389";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -14,6 +14,14 @@ fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text
 // version history) is swapped from this table by a watcher. Picture titles stay in their original language.
 const NYELV = (() => { try { return localStorage.getItem("nyelv") === "en" ? "en" : "hu"; } catch (e) { return "hu"; } })();
 const EN = {
+  "Segítségek: 💡 Segéd (1-ért bekapcsolja a kiemelést egy képen, a kép végéig; alapból nincs kiemelés) és 💣 Bomba (becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek); a Boltban vehetők, az érme melletti ▼ fül mutatja, mennyi van; tesztidőszakban 3+3 ajándék": "Helpers: 💡 Helper (one turns on the highlight for a picture, until it's done; no highlight by default) and 💣 Bomb (it lands, and wherever it splashes the fields get coloured); buy them in the Shop, the ▼ next to the coins shows how many you have; 3+3 as a test-period gift",
+  "Segítségek": "Helpers", "érméért": "for coins", "Segéd": "Helper", "Bomba": "Bomb", "Bolt › Segítségek": "Shop › Helpers",
+  "1 segéd": "1 helper", "5 segéd": "5 helpers", "1 bomba": "1 bomb", "5 bomba": "5 bombs", "5 képhez": "for 5 pictures",
+  "Egy képen kiemeli a kiválasztott szín mezőit, a kép végéig": "Highlights the chosen colour's fields on one picture, until it's done",
+  "Becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek": "It lands, and wherever it splashes the fields get coloured",
+  "Segéd ✓": "Helper ✓", "A segéd már be van kapcsolva ezen a képen": "The helper is already on for this picture",
+  "Nincs segéded – Bolt › Segítségek": "No helpers left – Shop › Helpers", "Nincs bombád – Bolt › Segítségek": "No bombs left – Shop › Helpers",
+  "Segéd bekapcsolva ezen a képen 💡": "Helper on for this picture 💡", "Koppints oda, ahová a bomba essen": "Tap where the bomb should land",
   "Hangjelzések javítva: rossz mezőnél mindig a jelzőhang szól (nem fest ki helyette egy szomszéd mezőt), minden gomb koppint, a hangok már az első érintésre szólnak": "Sound signals fixed: a wrong field always plays its warning (it no longer paints a neighbouring field instead), every button taps, sounds play from the very first touch",
   // picture titles
   "A citromos udvar": "The Lemon Courtyard",
@@ -185,6 +193,7 @@ const EN = {
   "Az első festett képek": "The first painted pictures", "Az első változat: vonalas kifestők": "The first version: line-art colouring pages",
 };
 const EN_MINTA = [
+  [/^Nincs elég festékérméd \((\d+) kell\)$/, "Not enough paint coins ($1 needed)"], [/^\+(\d+) segéd 💡$/, "+$1 helper 💡"], [/^\+(\d+) bomba 💣$/, "+$1 bomb 💣"],
   [/^(\d+) mező$/, "$1 fields"], [/^(\d+) szín$/, "$1 colours"], [/^Ez a (\d+)\. szín mezője$/, "This field is colour $1"],
   [/^Saját kép (\d+)$/, "My picture $1"], [/^Hiba a betöltésnél: (.*)$/, "Loading error: $1"],
   [/^Mezők összevonása… (.*)$/, "Merging fields… $1"], [/^Színek kiosztása… (.*)$/, "Assigning colours… $1"],
@@ -254,8 +263,54 @@ function mutat(id) { document.querySelectorAll(".kepernyo").forEach(e => e.class
   if (id !== "festo") festo.leall(); if (id === "kepter") kepterRajzol(); if (id === "sajat") sajatOldal(); if (id === "beall") beallRajzol();
   if (id === "kepter" || id === "sajat") $("#festo .vissza").dataset.ugras = id; }
 document.addEventListener("click", e => { const b = e.target.closest("[data-ugras]"); if (b) mutat(b.dataset.ugras); });
+document.querySelectorAll(".lenyit").forEach(g => g.onclick = e => {   // ▼ next to any coin counter: helpers and bombs
+  e.stopPropagation(); const l = $("#keszletLap"), r = g.closest(".erme-szaml").getBoundingClientRect();
+  l.style.top = r.bottom + 8 + "px"; l.style.right = Math.max(8, innerWidth - r.right) + "px"; l.hidden = !l.hidden; hang("gomb", .5); });
+document.addEventListener("click", e => { if (!e.target.closest("#keszletLap, .lenyit")) $("#keszletLap").hidden = true; });
+// hidden admin panel for testing: 5 quick taps on a coin picture
+let adminKop = [];
+document.addEventListener("click", e => { if (!e.target.closest(".erme-szaml img")) return; const t = performance.now();
+  adminKop = adminKop.filter(x => t - x < 2000); adminKop.push(t); if (adminKop.length >= 5) { adminKop = []; adminPanel(); } });
+function adminPanel() {
+  const f = document.createElement("div"); f.className = "fatyol2";
+  const gomb = (felirat, mit) => `<button class="gomb k-masod adm" data-m="${mit}">${felirat}</button>`;
+  f.innerHTML = `<div class="infolap"><h3>Admin (teszt)</h3><div class="adm-sorok">
+    <div class="s"><span>Festékérme</span><b class="ermeSzam"></b></div>${gomb("+10 érme", "erme:10")}${gomb("+100 érme", "erme:100")}
+    <div class="s"><span>💡 Segéd</span><b class="dbSeged"></b></div>${gomb("+5 segéd", "seged:5")}
+    <div class="s"><span>💣 Bomba</span><b class="dbBomba"></b></div>${gomb("+5 bomba", "bomba:5")}${gomb("+50 bomba", "bomba:50")}
+    ${gomb("Nullázás", "null")}${gomb("Segédek ki", "segedki")}</div>
+    <button class="gomb k-masod">Bezárás</button></div>`;
+  f.onclick = e => {
+    const b = e.target.closest(".adm");
+    if (b) { const m = b.dataset.m;
+      if (m === "null") { for (const k of ["erme", "seged", "bomba"]) KESZLET.add(k, -KESZLET.get(k)); }
+      else if (m === "segedki") { try { Object.keys(localStorage).filter(k => k.startsWith("seged_")).forEach(k => localStorage.removeItem(k)); } catch (e2) {} uzen("Segéd kikapcsolva minden képen"); }
+      else { const [k, d] = m.split(":"); KESZLET.add(k, +d); }
+      hang("erme", .6); return; }
+    if (e.target === f || e.target.closest(".gomb")) f.remove();
+  };
+  document.body.appendChild(f); keszletFrissit();
+}
+$("#keszletBolt").onclick = () => { $("#keszletLap").hidden = true; mutat("bolt"); setTimeout(() => { const c = $("#segitsegCim"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50); };
+document.querySelectorAll(".segitseg").forEach(b => b.onclick = () => {
+  const ar = +b.dataset.ar, db = +b.dataset.db, f = b.dataset.fajta;
+  if (KESZLET.get("erme") < ar) { uzen(`Nincs elég festékérméd (${ar} kell)`); return; }
+  KESZLET.add("erme", -ar); KESZLET.add(f, db); hang("erme", .7); uzen(f === "seged" ? `+${db} segéd 💡` : `+${db} bomba 💣`);
+});
+setTimeout(keszletFrissit);   // after the inventory below is defined
 document.querySelectorAll(".nyelv button").forEach(b => { b.classList.toggle("be", b.dataset.ny === NYELV); b.onclick = () => { if (b.dataset.ny !== NYELV) nyelvValt(b.dataset.ny); }; });
 document.addEventListener("click", e => { if (e.target.closest(".csempe, .also-gomb, .vissza, .csomag, .premium, .kisgomb, .tip, .ful, .gomb, .kartya, #paletta .kor, .nyelv button, #beall .sor button, .fatyol2 button")) hang("gomb", .5); });
+// ---- inventory: paint coins, helpers (💡) and bombs (💣), kept on the device for now (the server comes later)
+const KESZLET = {
+  get(k) { try { return +(localStorage.getItem("k_" + k) || 0); } catch (e) { return 0; } },
+  add(k, d) { try { localStorage.setItem("k_" + k, Math.max(0, this.get(k) + d)); } catch (e) {} keszletFrissit(); },
+};
+try { if (!localStorage.getItem("k_ajandek")) { localStorage.setItem("k_ajandek", "1"); localStorage.setItem("k_seged", "3"); localStorage.setItem("k_bomba", "3"); } } catch (e) {}   // test period gift
+function keszletFrissit() {
+  document.querySelectorAll(".ermeSzam").forEach(e => { e.textContent = KESZLET.get("erme"); });
+  document.querySelectorAll(".dbSeged").forEach(e => { e.textContent = KESZLET.get("seged"); });
+  document.querySelectorAll(".dbBomba").forEach(e => { e.textContent = KESZLET.get("bomba"); });
+}
 function uzen(s) { const u = $("#uzenet"); u.textContent = s; u.classList.add("lat"); clearTimeout(uzen.t); uzen.t = setTimeout(() => u.classList.remove("lat"), 1600); }
 
 let K = null;   // the open picture (shared with progress saving)
@@ -656,6 +711,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.2", "2026.11.29.", [
+    ["21:20", "Segítségek: 💡 Segéd (1-ért bekapcsolja a kiemelést egy képen, a kép végéig; alapból nincs kiemelés) és 💣 Bomba (becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek); a Boltban vehetők, az érme melletti ▼ fül mutatja, mennyi van; tesztidőszakban 3+3 ajándék"],
     ["20:50", "Hangjelzések javítva: rossz mezőnél mindig a jelzőhang szól (nem fest ki helyette egy szomszéd mezőt), minden gomb koppint, a hangok már az első érintésre szólnak"],
     ["15:20", "Nyelvválasztó a főmenüben (magyar / angol), új érme a számlálóban"],
     ["14:20", "Minden telefonra és tabletre igazított képernyők (iPhone, iPad, Samsung, Pixel és a többi): a menü, a Képtár, a Bolt és a Beállítások minden kijelzőn rendesen elfér; tableten 3 oszlopos Képtár"],
@@ -800,10 +856,13 @@ const festo = (() => {
     // overlay: line art, or helper borders for paintings
     if (K.festmeny) hatarEpit();
     else vonalKep = await kepTolt(`kepek/${kep.id}/vonal.png`);
+    bombaMod = false; bombaGomb();
     valasztott = 0; palettaRajzol(); illeszt(); frissitSzazalek(); fut = true; rajzKell = true; requestAnimationFrame(ciklus);
   }
 
   // ---- painting helpers
+  // helper (prototype): the highlight of the chosen colour's fields is on only where the helper was bought for this picture
+  const segedBe = () => { try { return localStorage.getItem("seged_" + K.tid) === "1"; } catch (e) { return false; } };
   function mintaSzin(x, y) {
     const er = B.get("erosseg", 0), m = B.get("minta", 0);
     let s = er ? 180 : 214; let sot = m === 0 ? (((x >> 3) + (y >> 3)) & 1) === 0 : m === 1 ? ((((x + y) / 6) | 0) % 2) === 0 : true;
@@ -818,7 +877,7 @@ const festo = (() => {
         d[o] = Math.min(255, rgb[0] * f); d[o + 1] = Math.min(255, rgb[1] * f); d[o + 2] = Math.min(255, rgb[2] * f);
       }
       else if (rgb) { d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; }
-      else if (kiemel) { const v = mintaSzin(p % W, (p / W) | 0); d[o] = d[o + 1] = d[o + 2] = v; }
+      else if (kiemel && segedBe()) { const v = mintaSzin(p % W, (p / W) | 0); d[o] = d[o + 1] = d[o + 2] = v; }
       else { d[o] = d[o + 1] = d[o + 2] = 255; }
     }
   }
@@ -913,6 +972,7 @@ const festo = (() => {
 
   // ---- tap to paint
   function koppint(cx, cy) {
+    if (bombaMod) { bombaLe(cx, cy); return; }
     if (!valasztott) { uzen("Válassz színt lent"); return; }
     const x = Math.floor((cx - tx) / skala), y = Math.floor((cy - ty) / skala);
     if (x < 0 || y < 0 || x >= K.W || y >= K.H) return;
@@ -979,6 +1039,67 @@ const festo = (() => {
     cx.putImageData(img, 0, 0);
     const tid = K.tid; c.toBlob(b => { if (b) eloMent(tid, b); }, "image/jpeg", .85);
   }
+  // ---- bomb (prototype): paints every unpainted field the blast touches, whole, in its own colour
+  let bombaMod = false;
+  const bombaSugar = () => Math.round(Math.min(K.W, K.H) * .14);    // blast radius in picture pixels
+  function bombaGomb() {
+    let s = $("#eszkozok"); if (!s) { s = document.createElement("div"); s.id = "eszkozok"; $("#paletta").before(s); }
+    s.innerHTML = `<button class="eszk" id="segedGomb"></button><button class="eszk" id="bombaGomb"><span>💣</span>Bomba <b class="dbBomba">0</b></button>`;
+    const segedFelirat = () => { const g = $("#segedGomb"); g.classList.toggle("be", segedBe()); g.innerHTML = segedBe() ? "<span>💡</span>Segéd ✓" : `<span>💡</span>Segéd <b class="dbSeged">${KESZLET.get("seged")}</b>`; };
+    segedFelirat(); keszletFrissit();
+    $("#segedGomb").onclick = () => {
+      if (segedBe()) { uzen("A segéd már be van kapcsolva ezen a képen"); return; }
+      if (KESZLET.get("seged") <= 0) { uzen("Nincs segéded – Bolt › Segítségek"); return; }
+      KESZLET.add("seged", -1); try { localStorage.setItem("seged_" + K.tid, "1"); } catch (e) {}
+      segedFelirat(); uzen("Segéd bekapcsolva ezen a képen 💡");
+      if (valasztott) { const c = valasztott, valt = []; for (let r = 1; r <= K.R; r++) if (!kesz[r] && K.szin[r] === c) { festRegio(r, true); valt.push(r); } frissitTeglalap(valt); }
+    };
+    $("#bombaGomb").onclick = () => {
+      if (!bombaMod && KESZLET.get("bomba") <= 0) { uzen("Nincs bombád – Bolt › Segítségek"); return; }
+      bombaMod = !bombaMod; $("#bombaGomb").classList.toggle("be", bombaMod); if (bombaMod) uzen("Koppints oda, ahová a bomba essen");
+    };
+  }
+  function bombaLe(cx, cy) {
+    bombaMod = false; $("#bombaGomb").classList.remove("be"); KESZLET.add("bomba", -1);
+    const x = Math.floor((cx - tx) / skala), y = Math.floor((cy - ty) / skala), R = bombaSugar();
+    const db = doboz.getBoundingClientRect(), b = document.createElement("div"); b.className = "bombaJel"; b.textContent = "💣"; doboz.appendChild(b);
+    b.animate([{ left: cx - 22 + "px", top: "-60px", transform: "rotate(-30deg) scale(.8)" }, { left: cx - 22 + "px", top: cy - 30 + "px", transform: "rotate(20deg) scale(1.1)" }],
+      { duration: 520, easing: "cubic-bezier(.5,0,.9,.6)", fill: "forwards" }).onfinish = () => {
+      b.remove(); doboz.animate([{ transform: "translate(0,0)" }, { transform: "translate(-6px,4px)" }, { transform: "translate(5px,-4px)" }, { transform: "translate(0,0)" }], { duration: 260 });
+      // the fields the blast touches: any pixel inside the circle
+      // splat shape (Sanyi: blob-like, not a circle): a core plus random lobes and a few drops around it
+      const foltok = [[x, y, R * .55]];
+      for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, d = R * (.35 + Math.random() * .45); foltok.push([x + Math.cos(a) * d, y + Math.sin(a) * d, R * (.18 + Math.random() * .22)]); }
+      for (let i = 0; i < 5; i++) { const a = Math.random() * 6.28, d = R * (.85 + Math.random() * .35); foltok.push([x + Math.cos(a) * d, y + Math.sin(a) * d, R * (.06 + Math.random() * .07)]); }
+      const benne = (xx, yy) => foltok.some(([fx, fy, fr]) => (xx - fx) ** 2 + (yy - fy) ** 2 <= fr * fr);
+      const talalt = new Set(), H2 = Math.ceil(R * 1.35);
+      for (let yy = Math.max(0, y - H2); yy <= Math.min(K.H - 1, y + H2); yy++) for (let xx = Math.max(0, x - H2); xx <= Math.min(K.W - 1, x + H2); xx++) {
+        if (!benne(xx, yy)) continue; const r = K.reg[yy * K.W + xx]; if (r && !kesz[r]) talalt.add(r); }
+      const lista = [...talalt].sort((a, c) => tav(a) - tav(c));
+      function tav(r) { const o = r * 4; return Math.hypot((bbox[o] + bbox[o + 2]) / 2 - x, (bbox[o + 1] + bbox[o + 3]) / 2 - y); }
+      const szinek = [...new Set(lista.map(r => K.pal[K.szin[r] - 1]))].slice(0, 8);
+      // paint drops flying out (screen overlay), fields painted in a quick wave from the centre outwards
+      for (let i = 0; i < 18; i++) { const c = document.createElement("i"); c.className = "csepp"; c.style.background = szinek[i % Math.max(1, szinek.length)] || "#e07a3a";
+        const a = Math.random() * 6.28, d = R * skala * (.8 + Math.random() * .7), m = 6 + Math.random() * 10; c.style.width = c.style.height = m + "px";
+        doboz.appendChild(c); c.animate([{ left: cx + "px", top: cy + "px", opacity: 1 }, { left: cx + Math.cos(a) * d + "px", top: cy + Math.sin(a) * d + "px", opacity: 0 }], { duration: 520, easing: "cubic-bezier(.2,.8,.4,1)" }).onfinish = () => c.remove(); }
+      { const fc = document.createElement("canvas"), dr = doboz.getBoundingClientRect(); fc.className = "fold"; fc.width = dr.width; fc.height = dr.height; doboz.appendChild(fc);
+        const g = fc.getContext("2d"), szn = szinek.length ? szinek : ["#e07a3a"];
+        foltok.forEach(([fx, fy, fr], i) => { g.fillStyle = szn[i % szn.length]; g.globalAlpha = .85; g.beginPath(); g.arc(fx * skala + tx, fy * skala + ty, fr * skala, 0, 6.28); g.fill(); });
+        fc.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1.04)", offset: .25 }, { opacity: 0, transform: "scale(1)" }],
+          { duration: 650, easing: "ease-out" }).onfinish = () => fc.remove(); fc.style.transformOrigin = `${cx}px ${cy}px`; }
+      hang("kep_kesz", .5);
+      const t0 = performance.now(); let k = 0;
+      (function hullam(t) {
+        const meddig = Math.ceil(lista.length * Math.min(1, (t - t0) / 380)), valt = [];
+        for (; k < meddig; k++) { const r = lista[k]; kesz[r] = 1; maradek[K.szin[r]]--; festRegio(r, false); valt.push(r); }
+        if (valt.length) frissitTeglalap(valt);
+        if (k < lista.length) requestAnimationFrame(hullam);
+        else { ment(K.tid, kesz); frissitSzazalek(); palettaAllapot(); if (maradekOsszes() === 0) { hang("kep_kesz", .8); uzen("Gratulálok, kész a kép! 🎉"); }
+          else if (valasztott && maradek[valasztott] === 0 && B.get("autoszin", 0) === 0) { for (let c = 1; c < maradek.length; c++) if (maradek[c] > 0) { valaszt(c); break; } } }
+      })(t0);
+    };
+  }
+
   // test hook (used by the automated sound test): tap the middle pixel of field r as a finger would
   function koppintMezo(r) { const n = regKezd[r + 1] - regKezd[r]; const i = regPix[regKezd[r] + (n >> 1)]; koppint((i % K.W + .5) * skala + tx, (((i / K.W) | 0) + .5) * skala + ty); }
   return { nyit, leall() { if (fut) eloKep(); fut = false; }, teszt: () => ({ K, kesz, maradek, valaszt, koppintMezo }) };
