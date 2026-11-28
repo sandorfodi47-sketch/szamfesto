@@ -20,7 +20,7 @@ const szamSzorzo = () => [.85, 1, 1.25][B.get("szammeret", 1)];
 
 // ------------------------------------------------------------ screens
 function mutat(id) { document.querySelectorAll(".kepernyo").forEach(e => e.classList.toggle("lat", e.id === id));
-  if (id === "kepter") kepterRajzol(); if (id === "beall") beallRajzol(); if (id !== "festo") festo.leall(); }
+  if (id !== "festo") festo.leall(); if (id === "kepter") kepterRajzol(); if (id === "beall") beallRajzol(); }
 document.addEventListener("click", e => { const b = e.target.closest("[data-ugras]"); if (b) mutat(b.dataset.ugras); });
 function uzen(s) { const u = $("#uzenet"); u.textContent = s; u.classList.add("lat"); clearTimeout(uzen.t); uzen.t = setTimeout(() => u.classList.remove("lat"), 1600); }
 
@@ -39,6 +39,19 @@ function ment(id, kesz) {
 }
 // storage key: a replaced picture (higher "verzio") gets a fresh key, so old progress is not applied to a new field map
 const tarolo = kep => kep.id + ((kep.verzio || 1) > 1 ? "v" + kep.verzio : "");
+const ELO = {};   // storage key -> blob URL of the progress preview
+function eloDb() { return new Promise((ok, hiba) => { const r = indexedDB.open("elonezetek", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("kepek"); r.onsuccess = () => ok(r.result); r.onerror = () => hiba(r.error); }); }
+(async () => { try { const db = await eloDb(), st = db.transaction("kepek").objectStore("kepek");
+  const kulcsok = await new Promise(ok => { const q = st.getAllKeys(); q.onsuccess = () => ok(q.result); q.onerror = () => ok([]); });
+  const ertekek = await new Promise(ok => { const q = st.getAll(); q.onsuccess = () => ok(q.result); q.onerror = () => ok([]); });
+  kulcsok.forEach((k, i) => { ELO[k] = URL.createObjectURL(ertekek[i]); });
+  if ($("#kepter").classList.contains("lat")) kepterRajzol(); } catch (e) {} })();
+async function eloMent(tid, blob) {
+  if (ELO[tid]) URL.revokeObjectURL(ELO[tid]); ELO[tid] = URL.createObjectURL(blob);
+  try { const db = await eloDb(); db.transaction("kepek", "readwrite").objectStore("kepek").put(blob, tid); } catch (e) {}
+  if ($("#kepter").classList.contains("lat")) kepterRajzol();   // the preview is ready a moment after leaving the painter
+}
 const szazalekOf = id => { try { return +(localStorage.getItem("kep_" + id + "_p") || 0); } catch (e) { return 0; } };
 
 // ------------------------------------------------------------ loading
@@ -94,7 +107,8 @@ function kepterRajzol() {
 function kartya(kep) {
     const p = szazalekOf(tarolo(kep)), d = document.createElement("div"); d.className = "kartya";
     // bottom-left: finished colour picture; bottom-right: info sheet (own picture and data on every card)
-    d.innerHTML = `<div class="k"><img src="${kep.url ? kep.url.kicsi : `kepek/${kep.id}/kicsi.jpg`}" loading="lazy"><div class="feher" style="opacity:${(1 - p) * .92}"></div>` +
+    const elo = p > 0 && ELO[tarolo(kep)];   // real progress: painted fields in colour, the rest white
+    d.innerHTML = `<div class="k"><img src="${elo || (kep.url ? kep.url.kicsi : `kepek/${kep.id}/kicsi.jpg`)}" loading="lazy"><div class="feher" style="opacity:${elo ? 0 : (1 - p) * .92}"></div>` +
       `<img src="${kep.url ? kep.url.vonal : `kepek/${kep.id}/kicsi_vonal.png`}" loading="lazy" onerror="this.remove()"></div>` +
       `<div class="also"><button class="kisgomb kep${kep.festmeny ? "" : " ures"}" data-m="kep" aria-label="Kész kép megnézése"></button>` +
       `<div><p class="nev">${kep.cim || ""}</p><p class="all${p >= .999 ? " kesz" : ""}">${allapot(p)}</p></div>` +
@@ -599,5 +613,21 @@ const festo = (() => {
     el.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   })(document.getElementById("paletta"));
 
-  return { nyit, leall() { fut = false; } };
+  // progress preview for the library card: quarter size, painted fields from the finished painting, others white
+  function eloKep() {
+    if (!K || !kesz) return;
+    const w = K.W >> 2, h = K.H >> 2, c = document.createElement("canvas"); c.width = w; c.height = h;
+    const cx = c.getContext("2d"), img = cx.createImageData(w, h), d = img.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = (y * 4 + 2) * K.W + x * 4 + 2, r = K.reg[p], o = (y * w + x) * 4;
+      if (r && kesz[r] && !K.elo[r]) {
+        if (keszAdat) { d[o] = keszAdat[p * 4]; d[o + 1] = keszAdat[p * 4 + 1]; d[o + 2] = keszAdat[p * 4 + 2]; }
+        else { const q = K.rgb[K.szin[r] - 1]; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; }
+      } else { d[o] = d[o + 1] = d[o + 2] = 255; }
+      d[o + 3] = 255;
+    }
+    cx.putImageData(img, 0, 0);
+    const tid = K.tid; c.toBlob(b => { if (b) eloMent(tid, b); }, "image/jpeg", .85);
+  }
+  return { nyit, leall() { if (fut) eloKep(); fut = false; } };
 })();
