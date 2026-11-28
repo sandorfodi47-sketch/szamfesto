@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795900235";
+const BUILD = "1795900701";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -208,7 +208,7 @@ const EN = {
   "Az első festett képek": "The first painted pictures", "Az első változat: vonalas kifestők": "The first version: line-art colouring pages",
 };
 const EN_MINTA = [
-  [/^(.+) ajándékot küldött$/, "$1 sent you a gift"], [/^Becenév: (.*)$/, "Nickname: $1"], [/^(.+) küldte · „(.+)”$/, "From $1 · “$2”"],
+  [/^(.+) ajándékot küldött$/, "$1 sent you a gift"], [/^(.+) elfogadta a barátkérésed 🎉$/, "$1 accepted your friend request 🎉"], [/^Becenév: (.*)$/, "Nickname: $1"], [/^(.+) küldte · „(.+)”$/, "From $1 · “$2”"],
   [/^Nincs elég festékérméd \((\d+) kell\)$/, "Not enough paint coins ($1 needed)"], [/^\+(\d+) segéd 💡$/, "+$1 helper 💡"], [/^\+(\d+) bomba 💣$/, "+$1 bomb 💣"],
   [/^(\d+) mező$/, "$1 fields"], [/^(\d+) szín$/, "$1 colours"], [/^Ez a (\d+)\. szín mezője$/, "This field is colour $1"],
   [/^Saját kép (\d+)$/, "My picture $1"], [/^Hiba a betöltésnél: (.*)$/, "Loading error: $1"],
@@ -629,13 +629,13 @@ function kerdez(cim, szoveg, minta, alap = "") {
 // ---- Ajándékok screen: received gifts | friends
 let ajFul = "kapott";
 document.querySelectorAll("#ajFulek .ful").forEach(b => b.onclick = () => { ajFul = b.dataset.f; document.querySelectorAll("#ajFulek .ful").forEach(x => x.classList.toggle("be", x === b)); ajandekOldal(); });
-async function ajandekOldal() {
-  const l = $("#ajLista"); l.innerHTML = `<p class="aj-ures">Betöltés…</p>`;
+async function ajandekOldal(csendes) {
+  const l = $("#ajLista"); if (!csendes) l.innerHTML = `<p class="aj-ures">Betöltés…</p>`;
   try {
     const kod = await profil(); if (!kod) { l.innerHTML = `<p class="aj-ures">Az ajándékokhoz és a barátokhoz adj meg egy becenevet.</p>`; mutat("menu"); return; }
     if (ajFul === "baratok") await baratokRajzol(l, kod); else await kapottRajzol(l);
-  } catch (e) { l.innerHTML = `<p class="aj-ures">A szerver most nem érhető el. Próbáld újra később.</p>`; }
-  ajandekPottyFrissit();
+  } catch (e) { if (!csendes) l.innerHTML = `<p class="aj-ures">A szerver most nem érhető el. Próbáld újra később.</p>`; }
+  if (!csendes) ajandekPottyFrissit();
 }
 async function baratokLista() {
   const en = SZ.en();
@@ -735,19 +735,36 @@ async function kuldesLap(kep) {
   };
   document.body.appendChild(f);
 }
-// red dot on the Ajándékok tile: unopened gifts + friend requests; a sound and a note when something new arrives
+// red dot on the Ajándékok tile: unopened gifts + friend requests; a sound and a note when something new arrives.
+// Also notices when someone accepts my request. Checked every 20 s on the menu, every 6 s on the gifts screen,
+// and right away when the player comes back to the game.
+let ajAllapot = null;
 async function ajandekPottyFrissit() {
-  let db = 0; try { if (!localStorage.getItem("sz_kod")) return; } catch (e) { return; }
+  try { if (!localStorage.getItem("sz_kod")) return; } catch (e) { return; }
   try {
     const en = SZ.en(); if (!en) return;
-    const [a, b] = await Promise.all([SZ.kerd(`ajandekok?select=id&cimzett=eq.${en}&kibontva=eq.false`), SZ.kerd(`baratsag?select=id&cel=eq.${en}&elfogadva=eq.false`)]);
-    db = a.length + b.length;
-    const p = $("#ajandekPotty"); p.hidden = db === 0; p.textContent = db;
-    let elozo = 0; try { elozo = +(localStorage.getItem("sz_latott") || 0); localStorage.setItem("sz_latott", db); } catch (e) {}
-    if (db > elozo) { hang("uzenet", .7); uzen(a.length ? "🎁 Ajándékot kaptál!" : "👋 Barátkérésed jött!"); }
+    const [ajak, lista] = await Promise.all([SZ.kerd(`ajandekok?select=id,kibontva&cimzett=eq.${en}`), baratokLista()]);
+    const bontatlan = ajak.filter(a => !a.kibontva).length, bejovo = lista.filter(b => b.bejovo).length;
+    const db = bontatlan + bejovo, p = $("#ajandekPotty"); p.hidden = db === 0; p.textContent = db;
+    const uj = { ajak: ajak.map(a => a.id + (a.kibontva ? "k" : "")).join(","), baratok: lista.map(b => b.id + (b.elfogadva ? "e" : "")).join(",") };
+    const elozo = ajAllapot; ajAllapot = uj;
+    if (!elozo) { try { const l = +(localStorage.getItem("sz_latott") || 0); if (db > l) { hang("uzenet", .7); uzen(bontatlan ? "🎁 Ajándékot kaptál!" : "👋 Barátkérésed jött!"); } } catch (e) {} }
+    else {
+      const regiAj = new Set(elozo.ajak.split(",")), regiB = new Set(elozo.baratok.split(","));
+      const ujAj = ajak.some(a => !a.kibontva && !regiAj.has(String(a.id)));
+      const ujKer = lista.some(b => b.bejovo && !regiB.has(String(b.id)));
+      const elfogadott = lista.find(b => b.elfogadva && regiB.has(String(b.id)));   // was pending, now accepted
+      if (ujAj) { hang("uzenet", .7); uzen("🎁 Ajándékot kaptál!"); }
+      else if (ujKer) { hang("uzenet", .7); uzen("👋 Barátkérésed jött!"); }
+      else if (elfogadott) { hang("uzenet", .7); uzen(`${elfogadott.nev} elfogadta a barátkérésed 🎉`); }
+      if ((uj.ajak !== elozo.ajak || uj.baratok !== elozo.baratok) && $("#ajandek").classList.contains("lat") && !document.querySelector(".fatyol2, .bontas") && !($("#baratKod") && ($("#baratKod").value || document.activeElement === $("#baratKod")))) ajandekOldal(true);
+    }
+    try { localStorage.setItem("sz_latott", db); } catch (e) {}
   } catch (e) {}
 }
-setInterval(() => { if (!document.hidden && $("#menu").classList.contains("lat")) ajandekPottyFrissit(); }, 60000);
+setInterval(() => { if (document.hidden) return; if ($("#ajandek").classList.contains("lat")) ajandekPottyFrissit(); }, 6000);
+setInterval(() => { if (!document.hidden && $("#menu").classList.contains("lat")) ajandekPottyFrissit(); }, 20000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) ajandekPottyFrissit(); });
 setTimeout(ajandekPottyFrissit, 1500);
 
 const pihen = () => new Promise(r => setTimeout(r, 0));
