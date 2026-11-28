@@ -75,20 +75,28 @@ function kepterRajzol() {
     const b = document.createElement("button"); b.className = "ful" + (k === aktKat ? " be" : ""); b.textContent = k;
     b.onclick = () => { aktKat = k; kepterRajzol(); }; fulek.appendChild(b);
   }
+  if (MEG.van) {   // the private, password-locked surprise tab
+    const b = document.createElement("button"); b.className = "ful meg" + (aktKat === MEGLEP ? " be" : "");
+    b.textContent = (MEG.kulcs ? "🔓" : "🎁") + " Meglepetés"; b.onclick = () => { aktKat = MEGLEP; kepterRajzol(); }; fulek.appendChild(b);
+  }
   const racs = $("#racs"); racs.innerHTML = "";
+  if (aktKat === MEGLEP) return meglepetesRajzol(racs);
   for (const kep of ebben) {
     if (aktKat !== "Mind" && kep.kat !== aktKat) continue;
+    racs.appendChild(kartya(kep));
+  }
+}
+function kartya(kep) {
     const p = szazalekOf(tarolo(kep)), d = document.createElement("div"); d.className = "kartya";
     // bottom-left: finished colour picture; bottom-right: info sheet (own picture and data on every card)
-    d.innerHTML = `<div class="k"><img src="kepek/${kep.id}/kicsi.jpg" loading="lazy"><div class="feher" style="opacity:${(1 - p) * .92}"></div>` +
-      `<img src="kepek/${kep.id}/kicsi_vonal.png" loading="lazy" onerror="this.remove()"></div>` +
+    d.innerHTML = `<div class="k"><img src="${kep.url ? kep.url.kicsi : `kepek/${kep.id}/kicsi.jpg`}" loading="lazy"><div class="feher" style="opacity:${(1 - p) * .92}"></div>` +
+      `<img src="${kep.url ? kep.url.vonal : `kepek/${kep.id}/kicsi_vonal.png`}" loading="lazy" onerror="this.remove()"></div>` +
       `<div class="also"><button class="kisgomb kep${kep.festmeny ? "" : " ures"}" data-m="kep" aria-label="Kész kép megnézése"></button>` +
       `<div><p class="nev">${kep.cim || ""}</p><p class="all${p >= .999 ? " kesz" : ""}">${allapot(p)}</p></div>` +
       `<button class="kisgomb info" data-m="info" aria-label="Kép adatai"></button></div>`;
     d.onclick = e => { const m = e.target.closest("[data-m]"); if (!m) return festo.nyit(kep);
       e.stopPropagation(); if (m.dataset.m === "kep") teljesKep(kep); else infoLap(kep); };
-    racs.appendChild(d);
-  }
+    return d;
 }
 const allapot = p => p >= .999 ? "Kész ✓" : p > 0 ? Math.round(p * 100) + "%" : "Új";
 
@@ -96,7 +104,7 @@ const allapot = p => p >= .999 ? "Kész ✓" : p > 0 ? Math.round(p * 100) + "%"
 function teljesKep(kep) {
   const f = document.createElement("div"); f.className = "fedo";
   f.innerHTML = `<div class="fejlec"><button class="gomb vissza" aria-label="Vissza"></button><h2></h2><span></span></div>` +
-    `<div class="teljes"><img src="kepek/${kep.id}/kesz.jpg" alt=""></div>`;
+    `<div class="teljes"><img src="${kep.url ? kep.url.kesz : `kepek/${kep.id}/kesz.jpg`}" alt=""></div>`;
   f.querySelector("h2").textContent = kep.cim || "";
   f.querySelector(".vissza").onclick = () => f.remove();
   document.body.appendChild(f);
@@ -112,6 +120,60 @@ function infoLap(kep) {
   f.querySelector("h3").textContent = kep.cim || "";
   f.onclick = e => { if (e.target === f || e.target.closest(".gomb")) f.remove(); };
   document.body.appendChild(f);
+}
+
+// ------------------------------------------------------------ surprise (Meglepetés): password-locked, encrypted pictures
+// Files in meglepetes/ are AES-256-GCM encrypted; the key comes from the shared password (PBKDF2-SHA256).
+// The password and the key are never stored: reloading the page or tapping "Lezárás" locks it again.
+const MEGLEP = "Meglepetés";
+const MEG = { van: false, so: null, kulcs: null, index: null };
+fetch("meglepetes/so.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null)
+  .then(j => { if (j) { MEG.van = true; MEG.so = j; if ($("#kepter").classList.contains("lat")) kepterRajzol(); } }).catch(() => {});
+const hexBajt = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
+async function megFejt(buf) {
+  const b = new Uint8Array(buf);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, MEG.kulcs, b.slice(12)));
+}
+async function megNyit(jelszo) {
+  const alap = await crypto.subtle.importKey("raw", new TextEncoder().encode(jelszo), "PBKDF2", false, ["deriveKey"]);
+  MEG.kulcs = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: hexBajt(MEG.so.so), iterations: MEG.so.korok },
+    alap, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  try { MEG.index = JSON.parse(new TextDecoder().decode(await megFejt(await (await fetch("meglepetes/index.bin", { cache: "no-store" })).arrayBuffer()))); }
+  catch (e) { MEG.kulcs = null; throw new Error("rossz jelszó"); }
+  for (const sz of MEG.index.szekciok) for (const kep of sz.kepek) {   // unpack each bundle: [len][header][parts]
+    const b = await megFejt(await (await fetch("meglepetes/" + kep.fajl, { cache: "no-store" })).arrayBuffer());
+    const fh = new DataView(b.buffer).getUint32(0, true), fej = JSON.parse(new TextDecoder().decode(b.slice(4, 4 + fh)));
+    let o = 4 + fh; const r = {}; for (const [n, l] of fej) { r[n] = b.slice(o, o + l); o += l; }
+    const url = (n, t) => URL.createObjectURL(new Blob([r[n]], { type: t }));
+    kep.festmeny = true; kep.mem = { adat: JSON.parse(new TextDecoder().decode(r["adat.json"])), regiok: r["regiok.bin"].buffer };
+    kep.url = { kesz: url("kesz.jpg", "image/jpeg"), kicsi: url("kicsi.jpg", "image/jpeg"), vonal: url("kicsi_vonal.png", "image/png") };
+  }
+}
+function megZar() {
+  if (MEG.index) for (const sz of MEG.index.szekciok) for (const k of sz.kepek) if (k.url) Object.values(k.url).forEach(u => URL.revokeObjectURL(u));
+  MEG.kulcs = null; MEG.index = null; kepterRajzol();
+}
+function meglepetesRajzol(racs) {
+  if (!MEG.kulcs) {
+    const l = document.createElement("div"); l.className = "zar";
+    l.innerHTML = `<div class="lakat">🔒</div><b>Meglepetés</b><p>Csak nektek. Írjátok be a közös jelszót.</p>` +
+      `<input type="password" autocomplete="off" placeholder="Jelszó"><p class="hiba"></p><button class="gomb k-masod">Megnyitás</button>`;
+    const inp = l.querySelector("input"), gomb = l.querySelector("button"), hiba = l.querySelector(".hiba");
+    const probal = async () => {
+      if (!inp.value) { hiba.textContent = "Írd be a jelszót."; return; }
+      gomb.textContent = "Nyitás…"; gomb.disabled = true;
+      try { await megNyit(inp.value); kepterRajzol(); }
+      catch (e) { hiba.textContent = "Ez nem a jó jelszó."; gomb.textContent = "Megnyitás"; gomb.disabled = false; inp.select(); }
+    };
+    gomb.onclick = probal; inp.onkeydown = e => { if (e.key === "Enter") probal(); };
+    inp.oninput = () => { hiba.textContent = ""; };
+    racs.appendChild(l); return;
+  }
+  for (const sz of MEG.index.szekciok) {
+    const h = document.createElement("div"); h.className = "szalagnev"; h.textContent = sz.nev; racs.appendChild(h);
+    for (const kep of sz.kepek) racs.appendChild(kartya(kep));
+  }
+  const z = document.createElement("button"); z.className = "lezar"; z.textContent = "🔒 Lezárás"; z.onclick = megZar; racs.appendChild(z);
 }
 
 // ------------------------------------------------------------ settings screen
@@ -132,7 +194,7 @@ function beallRajzol() {
 // ------------------------------------------------------------ coloring
 const festo = (() => {
   const doboz = $("#vaszonDoboz"), cv = $("#vaszon"), ctx = cv.getContext("2d");
-  let kesz, valasztott = 0, maradek, fill, fillCtx, fillImg, over, overCtx, overImg, vonalKep = null, keszKep = null;
+  let keszAdat = null, kesz, valasztott = 0, maradek, fill, fillCtx, fillImg, over, overCtx, overImg, vonalKep = null, keszKep = null;
   let regKezd, regPix, bbox, hPix, hA, hB, hKezd, hLista;
   let skala = 1, minSk = 1, tx = 0, ty = 0, dpr = 1, rajzKell = true, fut = false;
 
@@ -148,9 +210,12 @@ const festo = (() => {
   }
   async function nyitBelso(kep) {
     mutat("festo"); $("#festoCim").textContent = kep.cim || ""; $("#szazalek").textContent = "…";
-    const va = await fetch(`kepek/${kep.id}/adat.json`, { cache: "no-store" }); if (!va.ok) throw new Error("nincs");
-    const a = await va.json();
-    const reg = await gunzip(await (await fetch(`kepek/${kep.id}/regiok.bin`)).arrayBuffer());
+    let a, reg;
+    if (kep.mem) { a = kep.mem.adat; reg = await gunzip(kep.mem.regiok); }   // unlocked surprise / own picture: already in memory
+    else {
+      const va = await fetch(`kepek/${kep.id}/adat.json`, { cache: "no-store" }); if (!va.ok) throw new Error("nincs");
+      a = await va.json(); reg = await gunzip(await (await fetch(`kepek/${kep.id}/regiok.bin`)).arrayBuffer());
+    }
     const W = a.w, H = a.h, R = a.regiok.length;
     K = { id: kep.id, W, H, R, reg, pal: a.pal, festmeny: !!a.festmeny,
           szin: new Uint8Array(R + 1), lx: new Float32Array(R + 1), ly: new Float32Array(R + 1), ls: new Float32Array(R + 1) };
@@ -170,11 +235,19 @@ const festo = (() => {
     fill = document.createElement("canvas"); fill.width = W; fill.height = H; fillCtx = fill.getContext("2d");
     fillImg = fillCtx.createImageData(W, H); fillImg.data.fill(255);
     K.rgb = a.pal.map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+    // paintings: load the finished painting first; a correctly painted field then reveals exactly that part of it
+    vonalKep = null; over = null; keszKep = null; keszAdat = null;
+    if (K.festmeny) {
+      keszKep = await kepTolt(kep.url ? kep.url.kesz : `kepek/${kep.id}/kesz.jpg`);
+      if (keszKep && keszKep.naturalWidth === W && keszKep.naturalHeight === H) {
+        const c = document.createElement("canvas"); c.width = W; c.height = H; const cx = c.getContext("2d"); cx.drawImage(keszKep, 0, 0);
+        keszAdat = cx.getImageData(0, 0, W, H).data;
+      }
+    }
     for (let r = 1; r <= R; r++) if (kesz[r]) festRegio(r, false);
     fillCtx.putImageData(fillImg, 0, 0);
     // overlay: line art, or helper borders for paintings
-    vonalKep = null; over = null; keszKep = null;
-    if (K.festmeny) { hatarEpit(); keszKep = await kepTolt(`kepek/${kep.id}/kesz.jpg`); }
+    if (K.festmeny) hatarEpit();
     else vonalKep = await kepTolt(`kepek/${kep.id}/vonal.png`);
     valasztott = 0; palettaRajzol(); illeszt(); frissitSzazalek(); fut = true; rajzKell = true; requestAnimationFrame(ciklus);
   }
@@ -189,7 +262,8 @@ const festo = (() => {
     const d = fillImg.data, W = K.W, rgb = kesz[r] ? K.rgb[K.szin[r] - 1] : null;
     for (let i = regKezd[r]; i < regKezd[r + 1]; i++) {
       const p = regPix[i], o = p * 4;
-      if (rgb) { d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; }
+      if (rgb && keszAdat) { d[o] = keszAdat[o]; d[o + 1] = keszAdat[o + 1]; d[o + 2] = keszAdat[o + 2]; }   // the painting itself
+      else if (rgb) { d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; }
       else if (kiemel) { const v = mintaSzin(p % W, (p / W) | 0); d[o] = d[o + 1] = d[o + 2] = v; }
       else { d[o] = d[o + 1] = d[o + 2] = 255; }
     }
