@@ -384,6 +384,7 @@ function sajatRajzol(racs) {
 
 // ------------------------------------------------------------ version history (newest first; add a line on every release)
 const VERZIOK = [
+  ["v2.3", "2026.11.28.", "12:00", "Nagyobb festékérme-számláló és alsó gombok; képtár-kártya javítás"],
   ["v2.2", "2026.11.28.", "11:30", "Tesztidőszak: minden kép ingyen feloldva"],
   ["v2.1", "2026.11.28.", "11:10", "Saját képek külön oldalon, verziótörténet a főmenüben"],
   ["v2.0", "2026.11.28.", "11:00", "Új főmenü 4 festett képpel, Bolt (még fizetés nélkül)"],
