@@ -1,3 +1,5 @@
-ecset_1-3: Vrymaa, Paintbrush Hairbrush - Soft brush (CC0), vagott klipek. https://freesound.org/people/Vrymaa/sounds/753283/
+ecset_1-3: eredeti szintetizalt ecsetvonasok, CC0.
 Az uj rossz_mezo, szin_kesz, kep_kesz, gomb, erme es ajandek: helyben szintetizalt eredeti hangok, CC0.
 A korabbi koppintas, kep-kesz es festekerme WAV: Kenney Interface Sounds, CC0. https://kenney.nl/assets/interface-sounds
+
+ecset_1-3 (2026.11.28. 12:10-tol): Pixabay, freesound_community: slow paint strokes (91568), Pixabay Content License - ingyenes, kereskedelmi celra is, nev nelkul. Eredeti: hangok/forras/freesound_community-slowpaintstrokes_1-2-91568.mp3
