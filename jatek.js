@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795901375";
+const BUILD = "1795903044";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -14,6 +14,7 @@ fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text
 // version history) is swapped from this table by a watcher. Picture titles stay in their original language.
 const NYELV = (() => { try { return localStorage.getItem("nyelv") === "en" ? "en" : "hu"; } catch (e) { return "hu"; } })();
 const EN = {
+  "Szebb Saját képek: a feltöltött fotóból előbb festmény lesz (simított bőr, ég és háttér, éles szemek, száj és körvonalak), csak utána kap számokat; kevesebb fölösleges folt": "Nicer My pictures: an uploaded photo first becomes a painting (smooth skin, sky and background; sharp eyes, mouth and outlines), and only then gets numbers; fewer pointless specks",
   "Apró javítások: a bombának saját hangja van (fanfár nélkül), a barátok és az ajándékok maguktól frissülnek, és szól, ha elfogadták a barátkérésed, a Boltban is van ▼ fül az érme mellett, a Képtár fülei széles képernyőn nem lógnak ki, ugyanaz a hang nem szól egyszerre többször": "Small fixes: the bomb has its own sound (no fanfare), friends and gifts refresh by themselves and tell you when a friend request is accepted, the ▼ next to the coins is in the Shop too, gallery tabs no longer run off wide screens, the same sound never plays many times at once",
   "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)": "Gifts and friends: nickname and friend code, add friends by code, send your own pictures as gifts (“I made this for you ❤️”), a red dot and an envelope to unwrap for the recipient; on photo pictures painted fields are clean, single colours (the photo no longer shows through)",
   "Kapott ajándékok": "Received gifts", "Barátok": "Friends", "🎁 Küldés": "🎁 Send", "Kinek küldöd?": "Who is it for?", "Ezt neked készítettem ❤️": "I made this for you ❤️",
@@ -786,45 +787,81 @@ function labSzin(r, g, b) {
   return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
 }
 
+// Photo -> paint-by-numbers, version 2 (better faces and eyes, smoother fields).
+// 1) Kuwahara smoothing: flat painterly areas but sharp edges (eyes, mouth, outlines stay crisp)
+// 2) k-means colours in Lab
+// 3) small-speck cleanup, connected fields
+// 4) merging that respects detail: small fields merge into the most SIMILAR neighbour; a small field that clearly
+//    differs from everything around it (a pupil, an eyebrow, a nostril) is kept; in busy areas (faces) the minimum
+//    size is lower than in calm ones (sky, walls)
+// 5) smoother borders (majority filter on the field map, small details untouched)
 async function atalakit(fajl, szint, jelez) {
   const [K_SZ, MAXM] = SZINTEK_S[szint];
   const bm = await createImageBitmap(fajl);
   const cel = SW / SH; let sx = 0, sy = 0, sw = bm.width, sh = bm.height;
   if (sw / sh > cel) { sw = sh * cel; sx = (bm.width - sw) / 2; } else { sh = sw / cel; sy = (bm.height - sh) / 2; }
   const cv = document.createElement("canvas"); cv.width = SW; cv.height = SH; const cx = cv.getContext("2d");
-  cx.filter = "blur(1.2px)"; cx.drawImage(bm, sx, sy, sw, sh, 0, 0, SW, SH); cx.filter = "none";   // soft, painterly base
-  const px = cx.getImageData(0, 0, SW, SH).data, N = SW * SH;
+  cx.drawImage(bm, sx, sy, sw, sh, 0, 0, SW, SH);
+  const N = SW * SH;
+  // ---- 1) Kuwahara (radius 3) on the colour image, chosen by the lowest brightness variance quadrant
+  jelez("Simítás…"); await pihen();
+  const nyers = cx.getImageData(0, 0, SW, SH), src = nyers.data;
+  const L = new Float32Array(N); for (let i = 0; i < N; i++) L[i] = .299 * src[i * 4] + .587 * src[i * 4 + 1] + .114 * src[i * 4 + 2];
+  // summed-area tables for fast box sums
+  const W1 = SW + 1, tab = n => new Float64Array(W1 * (SH + 1));
+  const sL = tab(), sL2 = tab(), sR = tab(), sG = tab(), sB = tab();
+  for (let y = 0; y < SH; y++) { let aL = 0, aL2 = 0, aR = 0, aG = 0, aB = 0;
+    for (let x = 0; x < SW; x++) { const i = y * SW + x, l = L[i]; aL += l; aL2 += l * l; aR += src[i * 4]; aG += src[i * 4 + 1]; aB += src[i * 4 + 2];
+      const o = (y + 1) * W1 + x + 1, f = y * W1 + x + 1; sL[o] = sL[f] + aL; sL2[o] = sL2[f] + aL2; sR[o] = sR[f] + aR; sG[o] = sG[f] + aG; sB[o] = sB[f] + aB; } }
+  const box = (t, x0, y0, x1, y1) => t[(y1 + 1) * W1 + x1 + 1] - t[y0 * W1 + x1 + 1] - t[(y1 + 1) * W1 + x0] + t[y0 * W1 + x0];
+  const kimenet = cx.createImageData(SW, SH), dst = kimenet.data, RK = 4;
+  for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) {
+    let best = 1e18, br = 0, bg = 0, bb = 0;
+    for (const [qx, qy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const x0 = Math.max(0, Math.min(x, x + qx * RK)), x1 = Math.min(SW - 1, Math.max(x, x + qx * RK)), y0 = Math.max(0, Math.min(y, y + qy * RK)), y1 = Math.min(SH - 1, Math.max(y, y + qy * RK));
+      const n = (x1 - x0 + 1) * (y1 - y0 + 1), m = box(sL, x0, y0, x1, y1) / n, v = box(sL2, x0, y0, x1, y1) / n - m * m;
+      if (v < best) { best = v; br = box(sR, x0, y0, x1, y1) / n; bg = box(sG, x0, y0, x1, y1) / n; bb = box(sB, x0, y0, x1, y1) / n; }
+    }
+    const o = (y * SW + x) * 4; dst[o] = br; dst[o + 1] = bg; dst[o + 2] = bb; dst[o + 3] = 255;
+  }
+  cx.putImageData(kimenet, 0, 0);
+  const px = dst;
+  // detail map: how busy the neighbourhood is (edges per area) -> lower minimum field size in faces, eyes, hands
+  const el = new Float32Array(N);
+  for (let y = 1; y < SH - 1; y++) for (let x = 1; x < SW - 1; x++) { const i = y * SW + x;
+    const gx = L[i + 1] - L[i - 1], gy = L[i + SW] - L[i - SW]; el[i] = Math.min(1, Math.hypot(gx, gy) / 60); }
+  const sE = tab(); for (let y = 0; y < SH; y++) { let a = 0; for (let x = 0; x < SW; x++) { a += el[y * SW + x]; sE[(y + 1) * W1 + x + 1] = sE[y * W1 + x + 1] + a; } }
+  const reszlet = (x, y) => { const r = 14, x0 = Math.max(0, x - r), x1 = Math.min(SW - 1, x + r), y0 = Math.max(0, y - r), y1 = Math.min(SH - 1, y + r); return box(sE, x0, y0, x1, y1) / ((x1 - x0 + 1) * (y1 - y0 + 1)); };
+  // ---- 2) k-means in Lab (same as before, on the smoothed picture)
   jelez("Színek keresése…"); await pihen();
-  // k-means on a sample, in Lab
   const lab = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) { const l = labSzin(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]); lab[i * 3] = l[0]; lab[i * 3 + 1] = l[1]; lab[i * 3 + 2] = l[2]; }
-  const minta = []; for (let i = 0; i < 24000; i++) minta.push((Math.random() * N) | 0);
+  const minta = []; for (let i = 0; i < 30000; i++) minta.push((Math.random() * N) | 0);
   const kp = new Float32Array(K_SZ * 3); { const e = minta[0]; kp.set(lab.subarray(e * 3, e * 3 + 3), 0); }
-  for (let k = 1; k < K_SZ; k++) {   // k-means++
+  for (let k = 1; k < K_SZ; k++) {
     let osszeg = 0; const d = minta.map(i => { let m = 1e9; for (let j = 0; j < k; j++) { const a = lab[i * 3] - kp[j * 3], b = lab[i * 3 + 1] - kp[j * 3 + 1], c = lab[i * 3 + 2] - kp[j * 3 + 2]; m = Math.min(m, a * a + b * b + c * c); } osszeg += m; return m; });
     let r = Math.random() * osszeg, v = 0; while (v < d.length - 1 && (r -= d[v]) > 0) v++;
     kp.set(lab.subarray(minta[v] * 3, minta[v] * 3 + 3), k * 3);
   }
   const legkozelebb = i => { let best = 0, m = 1e9; for (let j = 0; j < K_SZ; j++) { const a = lab[i * 3] - kp[j * 3], b = lab[i * 3 + 1] - kp[j * 3 + 1], c = lab[i * 3 + 2] - kp[j * 3 + 2], e = a * a + b * b + c * c; if (e < m) { m = e; best = j; } } return best; };
-  for (let kor = 0; kor < 10; kor++) {
+  for (let kor = 0; kor < 12; kor++) {
     const s = new Float64Array(K_SZ * 4);
     for (const i of minta) { const j = legkozelebb(i); s[j * 4] += lab[i * 3]; s[j * 4 + 1] += lab[i * 3 + 1]; s[j * 4 + 2] += lab[i * 3 + 2]; s[j * 4 + 3]++; }
     for (let j = 0; j < K_SZ; j++) if (s[j * 4 + 3]) { kp[j * 3] = s[j * 4] / s[j * 4 + 3]; kp[j * 3 + 1] = s[j * 4 + 1] / s[j * 4 + 3]; kp[j * 3 + 2] = s[j * 4 + 2] / s[j * 4 + 3]; }
   }
   let cl = new Uint8Array(N); for (let i = 0; i < N; i++) { cl[i] = legkozelebb(i); if ((i & 262143) === 0) { jelez("Színek kiosztása… " + Math.round(i * 100 / N) + "%"); await pihen(); } }
-  // 3x3 majority, twice: removes single-pixel speckles
-  for (let pass = 0; pass < 2; pass++) {
+  // ---- 3) single-pixel speckles out, connected fields
+  {
     const uj = cl.slice(), db = new Uint8Array(K_SZ);
     for (let y = 1; y < SH - 1; y++) for (let x = 1; x < SW - 1; x++) {
       const i = y * SW + x; let best = cl[i], bm2 = 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const c = cl[i + dy * SW + dx]; if (++db[c] > bm2) { bm2 = db[c]; best = c; } }
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) db[cl[i + dy * SW + dx]] = 0;
-      uj[i] = best;
+      uj[i] = bm2 >= 5 ? best : cl[i];   // only clear majorities: thin dark lines (lashes, outlines) survive
     }
     cl = uj;
   }
   jelez("Mezők kijelölése…"); await pihen();
-  // connected fields (4-neighbour) with union-find
   const lb = new Int32Array(N), szulo = [0];
   const gy = a => { while (szulo[a] !== a) { szulo[a] = szulo[szulo[a]]; a = szulo[a]; } return a; };
   for (let i = 0; i < N; i++) {
@@ -833,23 +870,33 @@ async function atalakit(fajl, szint, jelez) {
     else if (bal || fel) lb[i] = bal || fel;
     else { lb[i] = szulo.length; szulo.push(szulo.length); }
   }
-  let n = szulo.length - 1;
+  const n = szulo.length - 1;
   for (let i = 0; i < N; i++) lb[i] = gy(lb[i]);
-  // merge tiny fields; raise the minimum until the field count fits the difficulty
-  for (const MIN of [60, 90, 130, 180, 250, 350, 500, 700, 1000]) {
-    for (let kor = 0; kor < 12; kor++) {
-      const cnt = new Int32Array(n + 1); for (let i = 0; i < N; i++) cnt[lb[i]]++;
+  // ---- 4) detail-aware merging
+  const tavLab = (a, b) => Math.hypot(kp[a * 3] - kp[b * 3], kp[a * 3 + 1] - kp[b * 3 + 1], kp[a * 3 + 2] - kp[b * 3 + 2]);
+  const mezoCl = new Int32Array(n + 1); for (let i = 0; i < N; i++) mezoCl[lb[i]] = cl[i];
+  for (const MIN of [40, 70, 110, 160, 230, 320, 450, 650, 900]) {
+    for (let kor = 0; kor < 10; kor++) {
+      const cnt = new Int32Array(n + 1), sx2 = new Float64Array(n + 1), sy2 = new Float64Array(n + 1);
+      for (let i = 0; i < N; i++) { const a = lb[i]; cnt[a]++; sx2[a] += i % SW; sy2[a] += (i / SW) | 0; }
+      // minimum for each small field: lower where the picture is busy (faces, eyes)
+      const minE = new Float32Array(n + 1);
+      for (let a = 1; a <= n; a++) if (cnt[a] > 0 && cnt[a] < MIN) minE[a] = MIN * (1 - .65 * Math.min(1, reszlet(sx2[a] / cnt[a] | 0, sy2[a] / cnt[a] | 0) * 2.2));
       const hatar = new Map();
-      const add = (a, b) => { if (cnt[a] > 0 && cnt[a] < MIN) { const k = a * 4194304 + b; hatar.set(k, (hatar.get(k) || 0) + 1); } };
+      const add = (a, b) => { if (cnt[a] > 0 && cnt[a] < minE[a]) { const k = a * 4194304 + b; hatar.set(k, (hatar.get(k) || 0) + 1); } };
       for (let i = 0; i < N; i++) { const a = lb[i];
         if (i % SW < SW - 1) { const b = lb[i + 1]; if (a !== b) { add(a, b); add(b, a); } }
         if (i < N - SW) { const b = lb[i + SW]; if (a !== b) { add(a, b); add(b, a); } } }
       if (!hatar.size) break;
       const legjobb = new Map();
-      for (const [k, d] of hatar) { const a = Math.floor(k / 4194304), b = k % 4194304, l = legjobb.get(a);
-        if (!l || d > l[1] || (d === l[1] && cnt[b] > cnt[l[0]])) legjobb.set(a, [b, d]); }
+      for (const [k, d] of hatar) { const a = Math.floor(k / 4194304), b = k % 4194304, kul = tavLab(mezoCl[a], mezoCl[b]), pont = d / (1 + kul / 8), l = legjobb.get(a);
+        if (!l || pont > l[1]) legjobb.set(a, [b, pont, kul]); }
       const cel2 = new Int32Array(n + 1); for (let i = 0; i <= n; i++) cel2[i] = i;
-      for (const [a, [b]] of [...legjobb].sort((p, q) => cnt[p[0]] - cnt[q[0]])) { if (cnt[b] < MIN && cnt[b] <= cnt[a]) continue; cel2[a] = b; }
+      for (const [a, [b, , kul]] of [...legjobb].sort((p, q) => cnt[p[0]] - cnt[q[0]])) {
+        if (cnt[b] < minE[b] && cnt[b] <= cnt[a]) continue;
+        if (kul > 28 && cnt[a] >= 18) continue;   // clearly different small detail (pupil, eyebrow, nostril): keep it
+        cel2[a] = b;
+      }
       for (let r = 0; r < 4; r++) for (let i = 0; i <= n; i++) cel2[i] = cel2[cel2[i]];
       for (let i = 0; i < N; i++) lb[i] = cel2[lb[i]];
       await pihen();
@@ -858,9 +905,47 @@ async function atalakit(fajl, szint, jelez) {
     jelez("Mezők összevonása… " + meg.size + " mező"); await pihen();
     if (meg.size <= MAXM) break;
   }
-  // compact ids, field colour = majority colour cluster
+  // ---- 4b) calm areas (forehead, cheeks, sky): neighbouring fields of almost the same colour become one field
+  for (let kor = 0; kor < 3; kor++) {
+    const cnt = new Int32Array(n + 1), sx3 = new Float64Array(n + 1), sy3 = new Float64Array(n + 1);
+    for (let i = 0; i < N; i++) { const a = lb[i]; cnt[a]++; sx3[a] += i % SW; sy3[a] += (i / SW) | 0; }
+    const nyug = new Float32Array(n + 1); for (let a = 1; a <= n; a++) if (cnt[a]) nyug[a] = reszlet(sx3[a] / cnt[a] | 0, sy3[a] / cnt[a] | 0);
+    const parok = new Map();
+    for (let i = 0; i < N; i++) { const a = lb[i];
+      for (const b of [i % SW < SW - 1 ? lb[i + 1] : a, i < N - SW ? lb[i + SW] : a]) { if (a === b) continue;
+        const k = a < b ? a * 4194304 + b : b * 4194304 + a; parok.set(k, (parok.get(k) || 0) + 1); } }
+    const cel3 = new Int32Array(n + 1); for (let i = 0; i <= n; i++) cel3[i] = i;
+    const gy3 = a => { while (cel3[a] !== a) a = cel3[a] = cel3[cel3[a]]; return a; };
+    let db = 0;
+    for (const [k, hossz] of parok) { const a = Math.floor(k / 4194304), b = k % 4194304;
+      if (hossz < 12 || tavLab(mezoCl[a], mezoCl[b]) > 9 || Math.max(nyug[a], nyug[b]) > .22) continue;
+      const ra = gy3(a), rb = gy3(b); if (ra !== rb) { cel3[Math.max(ra, rb)] = Math.min(ra, rb); db++; } }
+    if (!db) break;
+    for (let i = 0; i <= n; i++) cel3[i] = gy3(i);
+    for (let i = 0; i < N; i++) lb[i] = cel3[lb[i]];
+    for (let i = 0; i < N; i++) mezoCl[lb[i]] = mezoCl[lb[i]] || cl[i];
+  }
+  // ---- 5) smoother borders: label majority, twice, only between fields that are both bigger than a detail
+  { const cnt = new Int32Array(n + 1); for (let i = 0; i < N; i++) cnt[lb[i]]++;
+    for (let pass = 0; pass < 2; pass++) { const uj = lb.slice();
+      for (let y = 1; y < SH - 1; y++) for (let x = 1; x < SW - 1; x++) { const i = y * SW + x, a = lb[i];
+        if (lb[i - 1] === a && lb[i + 1] === a && lb[i - SW] === a && lb[i + SW] === a) continue;
+        const cand = new Map(); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const b = lb[i + dy * SW + dx]; cand.set(b, (cand.get(b) || 0) + 1); }
+        let best = a, bn = cand.get(a); for (const [b, c] of cand) if (c > bn && cnt[b] > 300 && cnt[a] > 300) { best = b; bn = c; }
+        uj[i] = best; }
+      lb.set(uj); } }
+  // compact ids, colour = majority cluster
   const uj = new Int32Array(n + 1); let R = 0; for (let i = 0; i < N; i++) if (!uj[lb[i]]) uj[lb[i]] = ++R;
   const ids = new Uint16Array(N); for (let i = 0; i < N; i++) ids[i] = uj[lb[i]];
+  // fields cut into pieces by the border smoothing get their own id
+  { const seen = new Uint8Array(N), vegso = new Uint16Array(N); let R2 = 0; const verem = new Int32Array(N);
+    for (let s0 = 0; s0 < N; s0++) { if (seen[s0]) continue; const v = ids[s0]; R2++; let t = 0; verem[t++] = s0; seen[s0] = 1;
+      while (t) { const i = verem[--t]; vegso[i] = R2; const x = i % SW;
+        if (x > 0 && !seen[i - 1] && ids[i - 1] === v) { seen[i - 1] = 1; verem[t++] = i - 1; }
+        if (x < SW - 1 && !seen[i + 1] && ids[i + 1] === v) { seen[i + 1] = 1; verem[t++] = i + 1; }
+        if (i >= SW && !seen[i - SW] && ids[i - SW] === v) { seen[i - SW] = 1; verem[t++] = i - SW; }
+        if (i < N - SW && !seen[i + SW] && ids[i + SW] === v) { seen[i + SW] = 1; verem[t++] = i + SW; } } }
+    ids.set(vegso); R = R2; }
   const szam = new Int32Array((R + 1) * K_SZ); for (let i = 0; i < N; i++) szam[ids[i] * K_SZ + cl[i]]++;
   const mezoSzin = new Int32Array(R + 1); for (let r = 1; r <= R; r++) { let b = 0; for (let j = 1; j < K_SZ; j++) if (szam[r * K_SZ + j] > szam[r * K_SZ + b]) b = j; mezoSzin[r] = b; }
   const hasznalt = [...new Set(mezoSzin.slice(1))].sort((a, b) => a - b), sors = new Map(hasznalt.map((c, i) => [c, i + 1]));
@@ -868,7 +953,6 @@ async function atalakit(fajl, szint, jelez) {
   const hx = v => Math.round(v).toString(16).padStart(2, "0");
   const pal = hasznalt.map(c => "#" + hx(atl[c * 4] / atl[c * 4 + 3]) + hx(atl[c * 4 + 1] / atl[c * 4 + 3]) + hx(atl[c * 4 + 2] / atl[c * 4 + 3]));
   jelez("Számok elhelyezése…"); await pihen();
-  // chamfer distance inside each field -> number position and size
   const d = new Float32Array(N);
   for (let i = 0; i < N; i++) { const x = i % SW, y = (i / SW) | 0, v = ids[i];
     d[i] = (x === 0 || y === 0 || x === SW - 1 || y === SH - 1 || ids[i - 1] !== v || ids[i + 1] !== v || ids[i - SW] !== v || ids[i + SW] !== v) ? 1 : 1e6; }
@@ -876,7 +960,6 @@ async function atalakit(fajl, szint, jelez) {
   for (let y = SH - 2; y >= 0; y--) for (let x = SW - 2; x > 0; x--) { const i = y * SW + x; if (d[i] > 1) d[i] = Math.min(d[i], d[i + 1] + 1, d[i + SW] + 1, d[i + SW + 1] + 1.414, d[i + SW - 1] + 1.414); }
   const mely = new Float32Array(R + 1), hol = new Int32Array(R + 1); for (let i = 0; i < N; i++) if (d[i] > mely[ids[i]]) { mely[ids[i]] = d[i]; hol[ids[i]] = i; }
   const regiok = []; for (let r = 1; r <= R; r++) regiok.push([sors.get(mezoSzin[r]), hol[r] % SW, (hol[r] / SW) | 0, Math.round(Math.min(40, Math.max(7, mely[r] * 1.1)) * 10) / 10, 0]);
-  // finished picture (the soft photo), thumbnails, field-border thumbnail
   jelez("Mentés…"); await pihen();
   const blob = (c, t, q) => new Promise(r => c.toBlob(r, t, q));
   const kesz = await blob(cv, "image/jpeg", .9);
@@ -931,6 +1014,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.2", "2026.11.29.", [
+    ["22:50", "Szebb Saját képek: a feltöltött fotóból előbb festmény lesz (simított bőr, ég és háttér, éles szemek, száj és körvonalak), csak utána kap számokat; kevesebb fölösleges folt"],
     ["22:20", "Apró javítások: a bombának saját hangja van (fanfár nélkül), a barátok és az ajándékok maguktól frissülnek, és szól, ha elfogadták a barátkérésed, a Boltban is van ▼ fül az érme mellett, a Képtár fülei széles képernyőn nem lógnak ki, ugyanaz a hang nem szól egyszerre többször"],
     ["22:10", "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)"],
     ["21:20", "Segítségek: 💡 Segéd (1-ért bekapcsolja a kiemelést egy képen, a kép végéig; alapból nincs kiemelés) és 💣 Bomba (becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek); a Boltban vehetők, az érme melletti ▼ fül mutatja, mennyi van; tesztidőszakban mindenki kap 3 segédet és 3 bombát"],
