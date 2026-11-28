@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795901066";
+const BUILD = "1795901375";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -14,6 +14,7 @@ fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text
 // version history) is swapped from this table by a watcher. Picture titles stay in their original language.
 const NYELV = (() => { try { return localStorage.getItem("nyelv") === "en" ? "en" : "hu"; } catch (e) { return "hu"; } })();
 const EN = {
+  "Apró javítások: a bombának saját hangja van (fanfár nélkül), a barátok és az ajándékok maguktól frissülnek, és szól, ha elfogadták a barátkérésed, a Boltban is van ▼ fül az érme mellett, a Képtár fülei széles képernyőn nem lógnak ki, ugyanaz a hang nem szól egyszerre többször": "Small fixes: the bomb has its own sound (no fanfare), friends and gifts refresh by themselves and tell you when a friend request is accepted, the ▼ next to the coins is in the Shop too, gallery tabs no longer run off wide screens, the same sound never plays many times at once",
   "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)": "Gifts and friends: nickname and friend code, add friends by code, send your own pictures as gifts (“I made this for you ❤️”), a red dot and an envelope to unwrap for the recipient; on photo pictures painted fields are clean, single colours (the photo no longer shows through)",
   "Kapott ajándékok": "Received gifts", "Barátok": "Friends", "🎁 Küldés": "🎁 Send", "Kinek küldöd?": "Who is it for?", "Ezt neked készítettem ❤️": "I made this for you ❤️",
   "🎁 Elküldöm": "🎁 Send it", "Mégse": "Cancel", "Küldés…": "Sending…", "Elküldve! 🎁": "Sent! 🎁", "Nem sikerült elküldeni. Próbáld újra.": "Couldn't send it. Please try again.",
@@ -930,6 +931,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.2", "2026.11.29.", [
+    ["22:20", "Apró javítások: a bombának saját hangja van (fanfár nélkül), a barátok és az ajándékok maguktól frissülnek, és szól, ha elfogadták a barátkérésed, a Boltban is van ▼ fül az érme mellett, a Képtár fülei széles képernyőn nem lógnak ki, ugyanaz a hang nem szól egyszerre többször"],
     ["22:10", "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)"],
     ["21:20", "Segítségek: 💡 Segéd (1-ért bekapcsolja a kiemelést egy képen, a kép végéig; alapból nincs kiemelés) és 💣 Bomba (becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek); a Boltban vehetők, az érme melletti ▼ fül mutatja, mennyi van; tesztidőszakban mindenki kap 3 segédet és 3 bombát"],
     ["20:50", "Hangjelzések javítva: rossz mezőnél mindig a jelzőhang szól (nem fest ki helyette egy szomszéd mezőt), minden gomb koppint, a hangok már az első érintésre szólnak"],
