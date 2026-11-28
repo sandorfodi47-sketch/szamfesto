@@ -14,7 +14,14 @@ const beallitasok = [
   ["minta", "Kifestendő mezők mintája", ["Kockás", "Csíkos", "Szürke"], 0],
   ["erosseg", "Kiemelés erőssége", ["Halvány", "Erős"], 0],
   ["autoszin", "Kész szín után a következő", ["Be", "Ki"], 0],
+  ["hang", "Hangok", ["Be", "Ki"], 0],
 ];
+// sounds (Codex's CC0 pack): brush on a painted field, chime when the picture is done, soft tap on buttons
+const HANGOK = {}; ["ecset-01", "ecset-02", "ecset-03", "kep-kesz", "koppintas", "festekerme"].forEach(n => { const a = new Audio(`hangok/${n}.wav`); a.preload = "auto"; HANGOK[n] = a; });
+function hang(n, hangero = .7) {
+  if (B.get("hang", 0) !== 0 || !HANGOK[n]) return;
+  try { const a = HANGOK[n].cloneNode(); a.volume = hangero; a.play().catch(() => {}); } catch (e) {}
+}
 const szamKuszob = () => [20, 15, 11][B.get("szammeret", 1)];   // a number shows only once it is comfortably readable
 const szamSzorzo = () => [.85, 1, 1.25][B.get("szammeret", 1)];
 
@@ -23,6 +30,7 @@ function mutat(id) { document.querySelectorAll(".kepernyo").forEach(e => e.class
   if (id !== "festo") festo.leall(); if (id === "kepter") kepterRajzol(); if (id === "sajat") sajatOldal(); if (id === "beall") beallRajzol();
   if (id === "kepter" || id === "sajat") $("#festo .vissza").dataset.ugras = id; }
 document.addEventListener("click", e => { const b = e.target.closest("[data-ugras]"); if (b) mutat(b.dataset.ugras); });
+document.addEventListener("click", e => { if (e.target.closest(".csempe, .also-gomb, .vissza, .csomag, .premium, .kisgomb, .tip, .ful, .gomb")) hang("koppintas", .5); });
 function uzen(s) { const u = $("#uzenet"); u.textContent = s; u.classList.add("lat"); clearTimeout(uzen.t); uzen.t = setTimeout(() => u.classList.remove("lat"), 1600); }
 
 let K = null;   // the open picture (shared with progress saving)
@@ -386,6 +394,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.1", "2026.11.28.", [
+    ["12:10", "Hangok: ecsethang festéskor, csengés a kész képnél, koppintás a gombokon; Hangok kapcsoló a Beállításokban"],
     ["12:00", "Apró javítások: nagyobb érmeszámláló és alsó gombok, görgethető verziótörténet, a Beállítások papírhátteret kapott, képtár-kártya javítás"],
     ["11:30", "Tesztidőszak: minden kép ingyen feloldva"],
     ["11:10", "Saját képek külön oldalon, verziótörténet a főmenüben"],
@@ -630,6 +639,7 @@ const festo = (() => {
       r = talalt;
     }
     kesz[r] = 1; maradek[valasztott]--; festRegio(r, false); frissitTeglalap([r]); ment(K.tid, kesz); frissitSzazalek(); palettaAllapot();
+    if (maradekOsszes() === 0) hang("kep-kesz", .8); else hang("ecset-0" + (1 + Math.floor(Math.random() * 3)), .55);
     if (maradek[valasztott] === 0) {
       if (maradekOsszes() === 0) { uzen("Gratulálok, kész a kép! 🎉"); rajzKell = true; }
       else if (B.get("autoszin", 0) === 0) { for (let c = 1; c < maradek.length; c++) if (maradek[c] > 0) { valaszt(c); break; } }
