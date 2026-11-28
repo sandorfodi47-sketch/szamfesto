@@ -79,8 +79,13 @@ function kepterRajzol() {
     const b = document.createElement("button"); b.className = "ful meg" + (aktKat === MEGLEP ? " be" : "");
     b.textContent = (MEG.kulcs ? "🔓" : "🎁") + " Meglepetés"; b.onclick = () => { aktKat = MEGLEP; kepterRajzol(); }; fulek.appendChild(b);
   }
+  {   // own pictures made from photos on this phone
+    const b = document.createElement("button"); b.className = "ful sajat" + (aktKat === SAJAT ? " be" : "");
+    b.textContent = "📷 " + SAJAT; b.onclick = () => { aktKat = SAJAT; kepterRajzol(); }; fulek.appendChild(b);
+  }
   const racs = $("#racs"); racs.innerHTML = "";
   if (aktKat === MEGLEP) return meglepetesRajzol(racs);
+  if (aktKat === SAJAT) return sajatRajzol(racs);
   for (const kep of ebben) {
     if (aktKat !== "Mind" && kep.kat !== aktKat) continue;
     racs.appendChild(kartya(kep));
@@ -176,6 +181,189 @@ function meglepetesRajzol(racs) {
     for (const kep of sz.kepek) racs.appendChild(kartya(kep));
   }
   const z = document.createElement("button"); z.className = "lezar"; z.textContent = "🔒 Lezárás"; z.onclick = megZar; racs.appendChild(z);
+}
+
+// ------------------------------------------------------------ own pictures (Saját kép): photo -> paint-by-number, on the phone
+// The photo never leaves the device: it is converted here and kept in this browser's IndexedDB.
+// Same steps as Eszkozok/kep_atalakito.py: crop 3:4, smooth, k-means colours (Lab), connected fields,
+// merge fields under MIN px into the longest-border neighbour (MIN rises until the field count fits),
+// number at each field's most inside point.
+const SAJAT = "Saját képek";
+const SAJ = { kepek: [] };
+const SZINTEK_S = { konnyu: [18, 450, "Könnyű"], kozepes: [30, 900, "Közepes"], nehez: [44, 1500, "Nehéz"] };
+const SW = 816, SH = 1088;
+
+function sajatDb() {
+  return new Promise((ok, hiba) => { const r = indexedDB.open("sajat_kepek", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kepek", { keyPath: "id" });
+    r.onsuccess = () => ok(r.result); r.onerror = () => hiba(r.error); });
+}
+async function sajatTolt() {
+  try {
+    const db = await sajatDb();
+    const lista = await new Promise((ok, hiba) => { const t = db.transaction("kepek").objectStore("kepek").getAll(); t.onsuccess = () => ok(t.result); t.onerror = () => hiba(t.error); });
+    SAJ.kepek = lista.sort((a, b) => a.ido - b.ido).map(sajatKep);
+  } catch (e) { SAJ.kepek = []; }
+}
+function sajatKep(r) {
+  const u = b => URL.createObjectURL(b);
+  return { id: r.id, cim: r.cim, festmeny: true, szin: r.adat.pal.length, mezo: r.adat.regiok.length, sajat: true,
+    mem: { adat: r.adat, regiok: r.regiok }, url: { kesz: u(r.kesz), kicsi: u(r.kicsi), vonal: u(r.vonal) } };
+}
+async function sajatMent(r) {
+  const db = await sajatDb();
+  await new Promise((ok, hiba) => { const t = db.transaction("kepek", "readwrite"); t.objectStore("kepek").put(r); t.oncomplete = ok; t.onerror = () => hiba(t.error); });
+}
+async function sajatTorol(id) {
+  const db = await sajatDb();
+  await new Promise(ok => { const t = db.transaction("kepek", "readwrite"); t.objectStore("kepek").delete(id); t.oncomplete = ok; t.onerror = ok; });
+  try { localStorage.removeItem("kep_" + id); localStorage.removeItem("kep_" + id + "_p"); } catch (e) {}
+  await sajatTolt(); kepterRajzol();
+}
+sajatTolt();
+
+const pihen = () => new Promise(r => setTimeout(r, 0));
+function labSzin(r, g, b) {
+  const f = c => { c /= 255; return c > .04045 ? Math.pow((c + .055) / 1.055, 2.4) : c / 12.92; };
+  const R = f(r), G = f(g), B = f(b);
+  let x = (R * .4124 + G * .3576 + B * .1805) / .95047, y = R * .2126 + G * .7152 + B * .0722, z = (R * .0193 + G * .1192 + B * .9505) / 1.08883;
+  const h = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; x = h(x); y = h(y); z = h(z);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+
+async function atalakit(fajl, szint, jelez) {
+  const [K_SZ, MAXM] = SZINTEK_S[szint];
+  const bm = await createImageBitmap(fajl);
+  const cel = SW / SH; let sx = 0, sy = 0, sw = bm.width, sh = bm.height;
+  if (sw / sh > cel) { sw = sh * cel; sx = (bm.width - sw) / 2; } else { sh = sw / cel; sy = (bm.height - sh) / 2; }
+  const cv = document.createElement("canvas"); cv.width = SW; cv.height = SH; const cx = cv.getContext("2d");
+  cx.filter = "blur(1.2px)"; cx.drawImage(bm, sx, sy, sw, sh, 0, 0, SW, SH); cx.filter = "none";   // soft, painterly base
+  const px = cx.getImageData(0, 0, SW, SH).data, N = SW * SH;
+  jelez("Színek keresése…"); await pihen();
+  // k-means on a sample, in Lab
+  const lab = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { const l = labSzin(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]); lab[i * 3] = l[0]; lab[i * 3 + 1] = l[1]; lab[i * 3 + 2] = l[2]; }
+  const minta = []; for (let i = 0; i < 24000; i++) minta.push((Math.random() * N) | 0);
+  const kp = new Float32Array(K_SZ * 3); { const e = minta[0]; kp.set(lab.subarray(e * 3, e * 3 + 3), 0); }
+  for (let k = 1; k < K_SZ; k++) {   // k-means++
+    let osszeg = 0; const d = minta.map(i => { let m = 1e9; for (let j = 0; j < k; j++) { const a = lab[i * 3] - kp[j * 3], b = lab[i * 3 + 1] - kp[j * 3 + 1], c = lab[i * 3 + 2] - kp[j * 3 + 2]; m = Math.min(m, a * a + b * b + c * c); } osszeg += m; return m; });
+    let r = Math.random() * osszeg, v = 0; while (v < d.length - 1 && (r -= d[v]) > 0) v++;
+    kp.set(lab.subarray(minta[v] * 3, minta[v] * 3 + 3), k * 3);
+  }
+  const legkozelebb = i => { let best = 0, m = 1e9; for (let j = 0; j < K_SZ; j++) { const a = lab[i * 3] - kp[j * 3], b = lab[i * 3 + 1] - kp[j * 3 + 1], c = lab[i * 3 + 2] - kp[j * 3 + 2], e = a * a + b * b + c * c; if (e < m) { m = e; best = j; } } return best; };
+  for (let kor = 0; kor < 10; kor++) {
+    const s = new Float64Array(K_SZ * 4);
+    for (const i of minta) { const j = legkozelebb(i); s[j * 4] += lab[i * 3]; s[j * 4 + 1] += lab[i * 3 + 1]; s[j * 4 + 2] += lab[i * 3 + 2]; s[j * 4 + 3]++; }
+    for (let j = 0; j < K_SZ; j++) if (s[j * 4 + 3]) { kp[j * 3] = s[j * 4] / s[j * 4 + 3]; kp[j * 3 + 1] = s[j * 4 + 1] / s[j * 4 + 3]; kp[j * 3 + 2] = s[j * 4 + 2] / s[j * 4 + 3]; }
+  }
+  let cl = new Uint8Array(N); for (let i = 0; i < N; i++) { cl[i] = legkozelebb(i); if ((i & 262143) === 0) { jelez("Színek kiosztása… " + Math.round(i * 100 / N) + "%"); await pihen(); } }
+  // 3x3 majority, twice: removes single-pixel speckles
+  for (let pass = 0; pass < 2; pass++) {
+    const uj = cl.slice(), db = new Uint8Array(K_SZ);
+    for (let y = 1; y < SH - 1; y++) for (let x = 1; x < SW - 1; x++) {
+      const i = y * SW + x; let best = cl[i], bm2 = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const c = cl[i + dy * SW + dx]; if (++db[c] > bm2) { bm2 = db[c]; best = c; } }
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) db[cl[i + dy * SW + dx]] = 0;
+      uj[i] = best;
+    }
+    cl = uj;
+  }
+  jelez("Mezők kijelölése…"); await pihen();
+  // connected fields (4-neighbour) with union-find
+  const lb = new Int32Array(N), szulo = [0];
+  const gy = a => { while (szulo[a] !== a) { szulo[a] = szulo[szulo[a]]; a = szulo[a]; } return a; };
+  for (let i = 0; i < N; i++) {
+    const x = i % SW, bal = x > 0 && cl[i - 1] === cl[i] ? lb[i - 1] : 0, fel = i >= SW && cl[i - SW] === cl[i] ? lb[i - SW] : 0;
+    if (bal && fel) { const a = gy(bal), b = gy(fel); lb[i] = Math.min(a, b); if (a !== b) szulo[Math.max(a, b)] = Math.min(a, b); }
+    else if (bal || fel) lb[i] = bal || fel;
+    else { lb[i] = szulo.length; szulo.push(szulo.length); }
+  }
+  let n = szulo.length - 1;
+  for (let i = 0; i < N; i++) lb[i] = gy(lb[i]);
+  // merge tiny fields; raise the minimum until the field count fits the difficulty
+  for (const MIN of [60, 90, 130, 180, 250, 350, 500, 700, 1000]) {
+    for (let kor = 0; kor < 12; kor++) {
+      const cnt = new Int32Array(n + 1); for (let i = 0; i < N; i++) cnt[lb[i]]++;
+      const hatar = new Map();
+      const add = (a, b) => { if (cnt[a] > 0 && cnt[a] < MIN) { const k = a * 4194304 + b; hatar.set(k, (hatar.get(k) || 0) + 1); } };
+      for (let i = 0; i < N; i++) { const a = lb[i];
+        if (i % SW < SW - 1) { const b = lb[i + 1]; if (a !== b) { add(a, b); add(b, a); } }
+        if (i < N - SW) { const b = lb[i + SW]; if (a !== b) { add(a, b); add(b, a); } } }
+      if (!hatar.size) break;
+      const legjobb = new Map();
+      for (const [k, d] of hatar) { const a = Math.floor(k / 4194304), b = k % 4194304, l = legjobb.get(a);
+        if (!l || d > l[1] || (d === l[1] && cnt[b] > cnt[l[0]])) legjobb.set(a, [b, d]); }
+      const cel2 = new Int32Array(n + 1); for (let i = 0; i <= n; i++) cel2[i] = i;
+      for (const [a, [b]] of [...legjobb].sort((p, q) => cnt[p[0]] - cnt[q[0]])) { if (cnt[b] < MIN && cnt[b] <= cnt[a]) continue; cel2[a] = b; }
+      for (let r = 0; r < 4; r++) for (let i = 0; i <= n; i++) cel2[i] = cel2[cel2[i]];
+      for (let i = 0; i < N; i++) lb[i] = cel2[lb[i]];
+      await pihen();
+    }
+    const meg = new Set(); for (let i = 0; i < N; i++) meg.add(lb[i]);
+    jelez("Mezők összevonása… " + meg.size + " mező"); await pihen();
+    if (meg.size <= MAXM) break;
+  }
+  // compact ids, field colour = majority colour cluster
+  const uj = new Int32Array(n + 1); let R = 0; for (let i = 0; i < N; i++) if (!uj[lb[i]]) uj[lb[i]] = ++R;
+  const ids = new Uint16Array(N); for (let i = 0; i < N; i++) ids[i] = uj[lb[i]];
+  const szam = new Int32Array((R + 1) * K_SZ); for (let i = 0; i < N; i++) szam[ids[i] * K_SZ + cl[i]]++;
+  const mezoSzin = new Int32Array(R + 1); for (let r = 1; r <= R; r++) { let b = 0; for (let j = 1; j < K_SZ; j++) if (szam[r * K_SZ + j] > szam[r * K_SZ + b]) b = j; mezoSzin[r] = b; }
+  const hasznalt = [...new Set(mezoSzin.slice(1))].sort((a, b) => a - b), sors = new Map(hasznalt.map((c, i) => [c, i + 1]));
+  const atl = new Float64Array(K_SZ * 4); for (let i = 0; i < N; i++) { const c = mezoSzin[ids[i]]; atl[c * 4] += px[i * 4]; atl[c * 4 + 1] += px[i * 4 + 1]; atl[c * 4 + 2] += px[i * 4 + 2]; atl[c * 4 + 3]++; }
+  const hx = v => Math.round(v).toString(16).padStart(2, "0");
+  const pal = hasznalt.map(c => "#" + hx(atl[c * 4] / atl[c * 4 + 3]) + hx(atl[c * 4 + 1] / atl[c * 4 + 3]) + hx(atl[c * 4 + 2] / atl[c * 4 + 3]));
+  jelez("Számok elhelyezése…"); await pihen();
+  // chamfer distance inside each field -> number position and size
+  const d = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const x = i % SW, y = (i / SW) | 0, v = ids[i];
+    d[i] = (x === 0 || y === 0 || x === SW - 1 || y === SH - 1 || ids[i - 1] !== v || ids[i + 1] !== v || ids[i - SW] !== v || ids[i + SW] !== v) ? 1 : 1e6; }
+  for (let y = 1; y < SH; y++) for (let x = 1; x < SW - 1; x++) { const i = y * SW + x; if (d[i] > 1) d[i] = Math.min(d[i], d[i - 1] + 1, d[i - SW] + 1, d[i - SW - 1] + 1.414, d[i - SW + 1] + 1.414); }
+  for (let y = SH - 2; y >= 0; y--) for (let x = SW - 2; x > 0; x--) { const i = y * SW + x; if (d[i] > 1) d[i] = Math.min(d[i], d[i + 1] + 1, d[i + SW] + 1, d[i + SW + 1] + 1.414, d[i + SW - 1] + 1.414); }
+  const mely = new Float32Array(R + 1), hol = new Int32Array(R + 1); for (let i = 0; i < N; i++) if (d[i] > mely[ids[i]]) { mely[ids[i]] = d[i]; hol[ids[i]] = i; }
+  const regiok = []; for (let r = 1; r <= R; r++) regiok.push([sors.get(mezoSzin[r]), hol[r] % SW, (hol[r] / SW) | 0, Math.round(Math.min(40, Math.max(7, mely[r] * 1.1)) * 10) / 10, 0]);
+  // finished picture (the soft photo), thumbnails, field-border thumbnail
+  jelez("Mentés…"); await pihen();
+  const blob = (c, t, q) => new Promise(r => c.toBlob(r, t, q));
+  const kesz = await blob(cv, "image/jpeg", .9);
+  const kc = document.createElement("canvas"); kc.width = SW >> 2; kc.height = SH >> 2; kc.getContext("2d").drawImage(cv, 0, 0, kc.width, kc.height);
+  const kicsi = await blob(kc, "image/jpeg", .85);
+  const vc = document.createElement("canvas"); vc.width = SW; vc.height = SH; const vx = vc.getContext("2d"), vi = vx.createImageData(SW, SH);
+  for (let i = 0; i < N; i++) if ((i % SW < SW - 1 && ids[i] !== ids[i + 1]) || (i < N - SW && ids[i] !== ids[i + SW])) { vi.data[i * 4] = 90; vi.data[i * 4 + 1] = 90; vi.data[i * 4 + 2] = 100; vi.data[i * 4 + 3] = 255; }
+  vx.putImageData(vi, 0, 0); const vk = document.createElement("canvas"); vk.width = SW >> 2; vk.height = SH >> 2; vk.getContext("2d").drawImage(vc, 0, 0, vk.width, vk.height);
+  const vonal = await blob(vk, "image/png");
+  const gz = await new Response(new Blob([ids.buffer]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+  return { adat: { w: SW, h: SH, festmeny: 1, stilus: "festett", pal, regiok, elo: [] }, regiok: gz, kesz, kicsi, vonal };
+}
+
+function sajatRajzol(racs) {
+  const uj = document.createElement("div"); uj.className = "zar";
+  uj.innerHTML = `<div class="lakat">📷</div><b>Saját kép</b><p>Válassz egy fotót, és festendő kép lesz belőle. A fotó a telefonodon marad.</p>` +
+    `<input type="file" accept="image/*" hidden><button class="gomb k-masod valaszt">Fotó kiválasztása</button>` +
+    `<div class="szintek" hidden></div><p class="hiba"></p>`;
+  const inp = uj.querySelector("input"), valaszt = uj.querySelector(".valaszt"), szintek = uj.querySelector(".szintek"), allas = uj.querySelector(".hiba");
+  let fajl = null;
+  valaszt.onclick = () => inp.click();
+  inp.onchange = () => { fajl = inp.files[0]; if (!fajl) return; valaszt.textContent = "Másik fotó"; szintek.hidden = false; allas.textContent = "Milyen nehéz legyen?"; };
+  for (const [k, [, , nev]] of Object.entries(SZINTEK_S)) {
+    const b = document.createElement("button"); b.className = "gomb k-masod"; b.textContent = nev;
+    b.onclick = async () => {
+      if (!fajl) return; szintek.querySelectorAll("button").forEach(x => x.disabled = true); valaszt.disabled = true;
+      try {
+        const e = await atalakit(fajl, k, s => { allas.textContent = s; });
+        const id = "s_" + Date.now().toString(36), cim = "Saját kép " + (SAJ.kepek.length + 1);
+        e.adat.cim = cim; await sajatMent({ id, cim, ido: Date.now(), ...e });
+        await sajatTolt(); kepterRajzol(); uzen("Kész! Festhető a Saját képek között.");
+      } catch (err) { allas.textContent = "Ezt a képet nem sikerült átalakítani."; szintek.querySelectorAll("button").forEach(x => x.disabled = false); valaszt.disabled = false; }
+    };
+    szintek.appendChild(b);
+  }
+  racs.appendChild(uj);
+  for (const kep of SAJ.kepek) {
+    const k = kartya(kep);
+    const t = document.createElement("button"); t.className = "torles"; t.textContent = "Törlés"; t.setAttribute("aria-label", kep.cim + " törlése");
+    t.onclick = e => { e.stopPropagation(); if (t.dataset.k) sajatTorol(kep.id); else { t.dataset.k = 1; t.textContent = "Biztos?"; } };
+    k.appendChild(t); racs.appendChild(k);
+  }
 }
 
 // ------------------------------------------------------------ settings screen
