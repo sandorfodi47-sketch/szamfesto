@@ -82,17 +82,15 @@ function kepterRajzol() {
     // bottom-left: finished colour picture; bottom-right: info sheet (own picture and data on every card)
     d.innerHTML = `<div class="k"><img src="kepek/${kep.id}/kicsi.jpg" loading="lazy"><div class="feher" style="opacity:${(1 - p) * .92}"></div>` +
       `<img src="kepek/${kep.id}/kicsi_vonal.png" loading="lazy" onerror="this.remove()"></div>` +
-      `<div class="also"><button class="kisgomb${kep.festmeny ? "" : " ures"}" data-m="kep" aria-label="Kész kép megnézése">${IKON_KEP}</button>` +
+      `<div class="also"><button class="kisgomb kep${kep.festmeny ? "" : " ures"}" data-m="kep" aria-label="Kész kép megnézése"></button>` +
       `<div><p class="nev">${kep.cim || ""}</p><p class="all${p >= .999 ? " kesz" : ""}">${allapot(p)}</p></div>` +
-      `<button class="kisgomb" data-m="info" aria-label="Kép adatai">i</button></div>`;
+      `<button class="kisgomb info" data-m="info" aria-label="Kép adatai"></button></div>`;
     d.onclick = e => { const m = e.target.closest("[data-m]"); if (!m) return festo.nyit(kep);
       e.stopPropagation(); if (m.dataset.m === "kep") teljesKep(kep); else infoLap(kep); };
     racs.appendChild(d);
   }
 }
 const allapot = p => p >= .999 ? "Kész ✓" : p > 0 ? Math.round(p * 100) + "%" : "Új";
-// small picture icon drawn here (two frames, hill and sun) until Codex's kit icon arrives
-const IKON_KEP = `<svg viewBox="0 0 24 24" fill="none" stroke="#fbf1df" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="15" height="12" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v9"/><path d="M4 18l5-5 4 4 2-2 3 3" /><circle cx="13.5" cy="10.5" r="1.3" fill="#fbf1df" stroke="none"/></svg>`;
 
 // full-screen finished painting with the round back arrow
 function teljesKep(kep) {
