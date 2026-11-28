@@ -3,12 +3,110 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795871860";
+const BUILD = "1795875152";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
   location.replace(location.pathname + "?v=" + t + location.hash);
 }).catch(() => {});
+// ------------------------------------------------------------ language (HU / EN)
+// The game is written in Hungarian; in English every text that appears on screen (also later: toasts, sheets,
+// version history) is swapped from this table by a watcher. Picture titles stay in their original language.
+const NYELV = (() => { try { return localStorage.getItem("nyelv") === "en" ? "en" : "hu"; } catch (e) { return "hu"; } })();
+const EN = {
+  "Színekre bontva, avagy a számok története": "Colours Unfolded, or the Story of Numbers",
+  "Színekre bontva": "Colours Unfolded",
+  "Képtár": "Gallery", "Saját képek": "My pictures", "Ajándékok": "Gifts", "Bolt": "Shop",
+  "⚙ Beállítások": "⚙ Settings", "Beállítások": "Settings", "🕘 Verziótörténet ·": "🕘 Version history ·", "Verziótörténet": "Version history",
+  "Festékérme": "Paint coin", "Festékérmék": "Paint coins", "Betöltés…": "Loading…", "Mentés…": "Saving…", "Nyitás…": "Opening…",
+  "Vissza": "Back", "Vissza a menübe": "Back to menu", "Vissza a képtárba": "Back to gallery", "Bezárás": "Close",
+  "Kép adatai": "Picture details", "Kész kép megnézése": "View finished picture", "Információ": "Information", "Információ az érmékről": "About coins",
+  // categories
+  "Mind": "All", "Festmények": "Paintings", "Mesék": "Fairy tales", "Űr": "Space", "Hősök": "Heroes", "Járművek": "Vehicles", "Állatok": "Animals",
+  "Virágok": "Flowers", "Tájak": "Landscapes", "Városok": "Cities", "Ünnepek": "Holidays", "Csendéletek": "Still lifes", "Mandalák": "Mandalas",
+  "Meglepetés": "Surprise", " Meglepetés": " Surprise", "🎁 Meglepetés": "🎁 Surprise",
+  // cards and info
+  "Új": "New", "Kész ✓": "Done ✓", "Kész!": "Done!", "Kész! 🎉": "Done! 🎉", "Festés állása": "Progress", "Mezők száma": "Fields", "Színek száma": "Colours",
+  "Ez a kép most nem tölthető be": "This picture can't be loaded right now", "Gratulálok, kész a kép! 🎉": "Congratulations, the picture is done! 🎉",
+  "Válassz színt lent": "Pick a colour below",
+  // settings
+  "Számok mérete": "Number size", "Kicsi": "Small", "Közepes": "Medium", "Nagy": "Large",
+  "Számok kontrasztja": "Number contrast", "Normál": "Normal", "Erős": "Strong",
+  "Kifestendő mezők mintája": "Pattern of fields to paint", "Kockás": "Checkered", "Csíkos": "Striped", "Szürke": "Grey",
+  "Kiemelés erőssége": "Highlight strength", "Halvány": "Soft", "Kész szín után a következő": "Next colour when one is done",
+  "Hangok": "Sounds", "Be": "On", "Ki": "Off", "Fő hangerő": "Main volume", "Ecsethang": "Brush sound",
+  "Jelzőhangok (rossz mező, kész szín, kész kép)": "Signal sounds (wrong field, colour done, picture done)", "Gombok hangja": "Button sound",
+  "Haladás törlése (minden kép)": "Reset progress (all pictures)", "Biztosan? Koppints újra": "Sure? Tap again", "Törölve ✓": "Reset ✓",
+  // own pictures
+  "Saját kép": "My picture", "Válassz egy fotót, és festendő kép lesz belőle. A fotó a telefonodon marad.": "Pick a photo and it becomes a picture to paint. The photo stays on your phone.",
+  "Fotó kiválasztása": "Choose a photo", "Másik fotó": "Another photo", "Átalakítás": "Convert", "Válaszd ki, milyen nehéz legyen.": "Choose how hard it should be.",
+  "Könnyű": "Easy", "Nehéz": "Hard", "Színek keresése…": "Finding colours…", "Mezők kijelölése…": "Marking fields…", "Számok elhelyezése…": "Placing numbers…",
+  "Kész! Festhető a Saját képek között.": "Done! You can paint it under My pictures.", "Ezt a képet nem sikerült átalakítani.": "This picture couldn't be converted.",
+  "Törlés": "Delete",
+  // surprise
+  "Csak nektek. Írjátok be a közös jelszót.": "Just for you two. Type your shared password.", "Jelszó": "Password", "Megnyitás": "Open",
+  "Ez nem a jó jelszó.": "That's not the right password.", "Írd be a jelszót.": "Type the password.", "rossz jelszó": "wrong password", "🔒 Lezárás": "🔒 Lock",
+  "Itt nem nyitható meg. Használd a nyilvános (https) linket.": "It can't be opened here. Use the public (https) link.",
+  // shop
+  "🎉 Tesztidőszak: most minden kép ingyenes, nem kell érme": "🎉 Test period: every picture is free now, no coins needed",
+  "Prémium · 299 Ft/hó": "Premium · 299 Ft/month", "Minden kép, korlátlan Saját kép, ajándékok, felhős mentés": "Every picture, unlimited My pictures, gifts, cloud save",
+  "sosem járnak le": "never expire", "Könnyű kép 5 · Közepes 10 · Nehéz 15 érme": "Easy picture 5 · Medium 10 · Hard 15 coins",
+  "Hamarosan! A fizetés még nincs bekötve.": "Coming soon! Payment isn't connected yet.",
+  "Tasak": "Pouch", "Ládika": "Chest", "Rekesz": "Crate", "Hordó": "Barrel",
+  "Mire jó a festékérme?": "What are paint coins for?", "Zárolt képek feloldására a Képtárban.": "To unlock locked pictures in the Gallery.",
+  "Mennyibe kerül egy kép?": "How much is a picture?", "Könnyű 5 · Közepes 10 · Nehéz 15 érme": "Easy 5 · Medium 10 · Hard 15 coins",
+  "Lejár?": "Do they expire?", "Soha, a megvett érme a tiéd marad.": "Never, the coins you buy stay yours.",
+  "Prémium (299 Ft/hó)": "Premium (299 Ft/month)", "Minden kép érmék nélkül is elérhető.": "Every picture is available without coins.",
+  "Hogyan fizetek?": "How do I pay?", "Egyszeri vásárlás, nincs előfizetés. Telefonon App Store / Google Play, weben biztonságos kártyás fizetés.": "One-time purchase, no subscription. App Store / Google Play on phones, secure card payment on the web.",
+  // styles
+  "Festés": "Painting", "Gépi festés": "Machine painting", "Színezés": "Colouring",
+  // version history
+  "Minden telefonra és tabletre igazított képernyők (iPhone, iPad, Samsung, Pixel és a többi): a menü, a Képtár, a Bolt és a Beállítások minden kijelzőn rendesen elfér; tableten 3 oszlopos Képtár": "Screens fitted to every phone and tablet (iPhone, iPad, Samsung, Pixel and more): the menu, Gallery, Shop and Settings fit every display; 3-column Gallery on tablets",
+  "Új hangok (koppintás, rossz mező, kész szín, kész kép, érme, ajándék, üzenet); a hangerő iPhone-on is működik; a kártyák elsőre is a haladást mutatják; a főmenü és a Beállítások kisebb képernyőn is elfér": "New sounds (tap, wrong field, colour done, picture done, coin, gift, message); volume works on iPhone; cards show your progress right away; the menu and Settings fit smaller screens",
+  "Kifestett mezők egyszínűek, a festmény árnyalatával (nincs több vegyes szín egy mezőn belül)": "Painted fields are one colour with the painting's shading (no more mixed colours inside a field)",
+  "Hangok: ecsethang festéskor, tompa hang rossz mezőre, csengés ha egy szín vagy a kép kész, koppintás a gombokon; Hangok kapcsoló, külön hangerő-csúszkák (fő, ecset, jelzőhangok, gombok)": "Sounds: brush while painting, soft sound on a wrong field, chime when a colour or the picture is done, tap on buttons; Sounds switch, separate volume sliders (main, brush, signals, buttons)",
+  "Apró javítások: nagyobb érmeszámláló és alsó gombok, görgethető verziótörténet, a Beállítások papírhátteret kapott, képtár-kártya javítás": "Small fixes: bigger coin counter and bottom buttons, scrollable version history, paper background in Settings, gallery card fix",
+  "Tesztidőszak: minden kép ingyen feloldva": "Test period: every picture unlocked for free",
+  "Saját képek külön oldalon, verziótörténet a főmenüben": "My pictures on their own page, version history in the main menu",
+  "Új főmenü 4 festett képpel, Bolt (még fizetés nélkül)": "New main menu with 4 painted pictures, Shop (no payment yet)",
+  "Saját képek: fotóból festendő kép a telefonon; a kártyákon a valódi haladás látszik": "My pictures: turn a photo into a picture to paint on your phone; cards show your real progress",
+  "Meglepetés fül jelszóval; festés közben az eredeti festmény bukkan elő": "Password-protected Surprise tab; the original painting appears as you paint",
+  "Olvashatóbb számok, kifesthetetlen apró mezők eltávolítva, kép- és info gomb a kártyákon": "More readable numbers, tiny unpaintable fields removed, picture and info buttons on cards",
+  "Új név: Színekre bontva, avagy a számok története; új, festett kinézet": "New name: Colours Unfolded, or the Story of Numbers; new painted look",
+  "A vonalas kifestők helyére festett képek kerülnek": "Painted pictures replace the line-art colouring pages",
+  "Bővülő festett gyűjtemény, javított arcok és szemek": "Growing painted collection, improved faces and eyes",
+  "Stílusok: Festés, Gépi festés, Színezés; a 100-as gyűjtemény első képei": "Styles: Painting, Machine painting, Colouring; first pictures of the 100-piece collection",
+  "Nyilvános link; képnevek, szín- és mezőszám a képtárban": "Public link; picture names, colour and field counts in the gallery",
+  "Az első festett képek": "The first painted pictures", "Az első változat: vonalas kifestők": "The first version: line-art colouring pages",
+};
+const EN_MINTA = [
+  [/^(\d+) mező$/, "$1 fields"], [/^(\d+) szín$/, "$1 colours"], [/^Ez a (\d+)\. szín mezője$/, "This field is colour $1"],
+  [/^Saját kép (\d+)$/, "My picture $1"], [/^Hiba a betöltésnél: (.*)$/, "Loading error: $1"],
+  [/^Mezők összevonása… (.*)$/, "Merging fields… $1"], [/^Színek kiosztása… (.*)$/, "Assigning colours… $1"],
+];
+function forditT(t) {
+  const k = t.trim(); if (!k) return null;
+  let e = EN[k];
+  if (e === undefined && k.endsWith(":") && EN[k.slice(0, -1).trim()] !== undefined) e = EN[k.slice(0, -1).trim()] + ":";
+  if (e === undefined) for (const [re, r] of EN_MINTA) if (re.test(k)) { e = k.replace(re, r); break; }
+  return e === undefined ? null : t.replace(k, e);
+}
+function forditFa(gy) {
+  if (gy.nodeType === 3) { const u = forditT(gy.nodeValue); if (u !== null && u !== gy.nodeValue) gy.nodeValue = u; return; }
+  if (gy.nodeType !== 1 || gy.tagName === "SCRIPT" || gy.tagName === "STYLE") return;
+  for (const a of ["aria-label", "placeholder", "alt", "title"]) if (gy.hasAttribute(a)) { const u = forditT(gy.getAttribute(a)); if (u !== null) gy.setAttribute(a, u); }
+  for (const c of gy.childNodes) forditFa(c);
+}
+if (NYELV === "en") {
+  document.documentElement.lang = "en"; document.title = EN["Színekre bontva, avagy a számok története"];
+  const indul = () => { forditFa(document.body);
+    new MutationObserver(ms => { for (const m of ms) { if (m.type === "characterData") forditFa(m.target); else m.addedNodes.forEach(forditFa);
+      if (m.type === "attributes") forditFa(m.target); } })
+      .observe(document.body, { childList: true, subtree: true, characterData: true }); };
+  const logo = () => document.querySelectorAll(".logo").forEach(l => { l.classList.add("szoveges"); l.innerHTML = "<b>Colours Unfolded,</b><i>or the Story of Numbers</i>"; });
+  const kezd = () => { indul(); logo(); }; if (document.body) kezd(); else document.addEventListener("DOMContentLoaded", kezd);
+}
+function nyelvValt(ny) { try { localStorage.setItem("nyelv", ny); } catch (e) {} location.reload(); }
 const KATEGORIAK = ["Mind", "Mesék", "Űr", "Hősök", "Járművek", "Állatok", "Virágok", "Tájak", "Városok", "Ünnepek", "Csendéletek", "Mandalák"];
 
 // ------------------------------------------------------------ settings (saved on the phone)
@@ -50,6 +148,7 @@ function mutat(id) { document.querySelectorAll(".kepernyo").forEach(e => e.class
   if (id !== "festo") festo.leall(); if (id === "kepter") kepterRajzol(); if (id === "sajat") sajatOldal(); if (id === "beall") beallRajzol();
   if (id === "kepter" || id === "sajat") $("#festo .vissza").dataset.ugras = id; }
 document.addEventListener("click", e => { const b = e.target.closest("[data-ugras]"); if (b) mutat(b.dataset.ugras); });
+document.querySelectorAll(".nyelv button").forEach(b => { b.classList.toggle("be", b.dataset.ny === NYELV); b.onclick = () => { if (b.dataset.ny !== NYELV) nyelvValt(b.dataset.ny); }; });
 document.addEventListener("click", e => { if (e.target.closest(".csempe, .also-gomb, .vissza, .csomag, .premium, .kisgomb, .tip, .ful, .gomb")) hang("gomb", .5); });
 function uzen(s) { const u = $("#uzenet"); u.textContent = s; u.classList.add("lat"); clearTimeout(uzen.t); uzen.t = setTimeout(() => u.classList.remove("lat"), 1600); }
 
