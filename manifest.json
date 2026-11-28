@@ -1,1 +1,1 @@
-{"name": "Számfestő", "short_name": "Számfestő", "start_url": "./index.html", "display": "standalone", "orientation": "portrait", "background_color": "#f4efe6", "theme_color": "#f4efe6", "icons": [{"src": "ikon.png", "sizes": "512x512", "type": "image/png"}]}
+{"name": "Színekre bontva, avagy a számok története", "short_name": "Színekre bontva", "start_url": "./index.html", "display": "standalone", "orientation": "portrait", "background_color": "#f5eadc", "theme_color": "#f5eadc", "icons": [{"src": "ikon.png", "sizes": "512x512", "type": "image/png"}]}

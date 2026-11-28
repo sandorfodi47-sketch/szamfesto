@@ -6,98 +6,114 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Számfestő">
-<meta name="theme-color" content="#f4efe6">
+<meta name="apple-mobile-web-app-title" content="Színekre bontva">
+<meta name="theme-color" content="#f5eadc">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="ikon.png">
-<title>Számfestő</title>
+<link rel="apple-touch-icon" href="gui/ikon_180.png">
+<title>Színekre bontva, avagy a számok története</title>
 <style>
-:root{--bg:#f4efe6;--ink:#33293a;--card:#fffaf2;--accent:#ffc64d;--muted:#7a6f80;--line:#e6ddd2}
+:root{--bg:#f5eadc;--ink:#263b35;--teal:#225c55;--card:#fbf1df;--accent:#e2a94b;--muted:#6f7d77;--line:#e3d2b6}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overscroll-behavior:none}
-.kepernyo{position:fixed;inset:0;display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.kepernyo{position:fixed;inset:0;display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg)}
 .kepernyo.lat{display:flex}
-/* header shared by every screen */
-.fejlec{flex:0 0 auto;height:56px;display:grid;grid-template-columns:110px 1fr 110px;align-items:center;padding:0 10px;border-bottom:1px solid var(--line);background:var(--bg)}
-.fejlec h2{margin:0;text-align:center;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fejlec .jobb{text-align:right;font-weight:700;font-size:15px}
-.gomb{font:inherit;font-weight:700;border:0;border-radius:14px;background:var(--card);color:var(--ink);min-height:44px;padding:0 16px;box-shadow:0 2px 0 #0001}
-.gomb:active{transform:translateY(1px);filter:brightness(.96)}
-.vissza{background:#0000000d;box-shadow:none;font-size:15px;padding:0 12px;justify-self:start}
-/* loading + menu */
-.hatter{position:absolute;inset:0;background:url(betolto_hatter.png) center/cover}
-.fatyol{position:absolute;inset:0;background:#fffc}
-.cim{position:relative;font-weight:900;font-size:clamp(44px,13vw,72px);color:#fff;transform:rotate(-4deg);text-align:center;
-  text-shadow:0 0 0 #2a2452,3px 3px 0 #2a2452,-2px 2px 0 #2a2452,2px -2px 0 #2a2452,-2px -2px 0 #2a2452,6px 8px 10px #0005;letter-spacing:-1px}
-#betolto .kozep,#menu .kozep{position:relative;margin:auto;width:min(86%,420px);display:flex;flex-direction:column;gap:18px;align-items:stretch}
-#betolto .kozep{background:#fff9;padding:26px 18px;border-radius:22px}
-.sav{height:14px;border-radius:7px;background:#2a2452cc;overflow:hidden;padding:3px}
+/* kit pieces: Codex's GUI elements, 9-sliced with border-image */
+.k-masod{border-style:solid;border-width:21px 24px 18px;border-image:url(gui/masodlagos_gomb.png) 42 48 37 48 fill;background:none;color:var(--ink)}
+/* header shared by every screen: round back button, title on the teal ribbon */
+.fejlec{flex:0 0 auto;height:64px;display:grid;grid-template-columns:64px 1fr 64px;align-items:center;gap:6px;padding:0 10px}
+.fejlec h2{margin:0 auto;max-width:100%;text-align:center;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;
+  border-style:solid;border-width:15px 18px 16px;border-image:url(gui/fejlec_szalag.png) 36 43 38 43 fill;padding:0 10px;line-height:16px}
+.fejlec h2:empty{visibility:hidden}
+.fejlec .jobb{text-align:right;font-weight:800;font-size:16px;color:var(--teal)}
+.gomb{font:inherit;font-weight:800;border:0;border-radius:14px;background:var(--card);color:var(--ink);min-height:44px;padding:0 16px}
+.vissza{width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:url(gui/vissza_nyil.png) center/100% no-repeat,url(gui/vissza_gomb_alap.png) center/100% no-repeat;font-size:0;justify-self:start}
+.vissza:active{transform:scale(.94)}
+/* loading + menu: painted studio background, title logo, equal cream buttons that turn teal under the finger */
+.hatter{position:absolute;inset:0;background:url(gui/menu_hatter.jpg) center/cover}
+.logo{position:absolute;left:6%;right:6%;top:calc(7% + env(safe-area-inset-top));height:16%;background:url(gui/cimlogo.png) center/contain no-repeat}
+#betolto .kozep,#menu .kozep{position:absolute;left:50%;top:31%;transform:translateX(-50%);width:min(64%,320px);display:flex;flex-direction:column;gap:14px}
+.sav{height:14px;border-radius:7px;background:var(--ink);overflow:hidden;padding:3px}
 .sav i{display:block;height:100%;width:0;border-radius:5px;background:var(--accent);transition:width .2s}
-.verzio{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));font-size:13px;color:var(--ink)}
-#menu .gomb{min-height:60px;font-size:21px}
-#menu .fo{background:var(--accent)}
+.verzio{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));font-size:13px;color:#fff;text-shadow:0 1px 2px #0008}
+#menu .gomb{min-height:0;height:62px;font-size:20px;padding:0}
+#menu .gomb:hover,#menu .gomb:active{border-image-source:url(gui/fo_gomb.png);color:#fff}
 /* library */
-.tipus{flex:0 0 auto;display:flex;gap:8px;padding:10px 12px 0;overflow-x:auto;scrollbar-width:none}
+.tipus{flex:0 0 auto;display:flex;gap:8px;padding:6px 12px 0;overflow-x:auto;scrollbar-width:none}
 .tipus::-webkit-scrollbar{display:none}
-.tip{flex:1 0 auto;padding:0 16px;border:0;border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-weight:800;font-size:16px;min-height:46px}
-.tip.be{background:var(--accent)}
-.fulek{flex:0 0 auto;display:flex;gap:8px;overflow-x:auto;padding:10px 12px;scrollbar-width:none}
+.tip,.ful{flex:0 0 auto;font:inherit;font-weight:800;color:var(--ink);background:none;border-style:solid;border-width:14px 15px;border-image:url(gui/ful_inaktiv.png) 33 35 fill;padding:0 6px;line-height:16px}
+.tip{flex:1 0 auto;font-size:16px}
+.ful{font-size:14px}
+.tip.be,.ful.be{border-image-source:url(gui/ful_aktiv.png);color:#fff}
+.fulek{flex:0 0 auto;display:flex;gap:6px;overflow-x:auto;padding:8px 12px;scrollbar-width:none}
 .fulek::-webkit-scrollbar{display:none}
-.ful{flex:0 0 auto;border:0;border-radius:20px;background:#fff;color:var(--ink);font:inherit;font-weight:700;font-size:14px;padding:9px 15px}
-.ful.be{background:var(--ink);color:#fff}
-.racs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:4px 14px 30px;align-content:start}
-.kartya{background:#fff;border-radius:16px;padding:7px;box-shadow:0 3px 10px #0001;position:relative}
-.kartya .k{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#fff}
-.kartya img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.racs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:4px 12px 30px;align-content:start}
+.kartya{position:relative;border-style:solid;border-width:14px 14px 16px;border-image:url(gui/keptar_kartya.png) 36 36 42 fill;background:none;cursor:pointer}
+.kartya .k{position:relative;aspect-ratio:3/4;border-radius:6px;overflow:hidden;background:#fff}
+.kartya .k img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .kartya .feher{position:absolute;inset:0;background:#fff}
-.kartya p{margin:7px 0 2px;text-align:center;font-weight:800;font-size:14px}
-.kartya .adat{font-weight:600;color:var(--muted);font-size:12px}
-.kartya .nev{margin:6px 0 0;font-weight:700;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kartya .jel{position:absolute;top:12px;left:12px;background:#2a2452;color:#fff;font-size:11px;font-weight:700;border-radius:8px;padding:3px 7px}
+.kartya .also{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;gap:4px;margin-top:6px}
+.kartya .nev{margin:0;text-align:center;font-weight:800;font-size:13px;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.kartya .all{margin:2px 0 0;text-align:center;font-weight:800;font-size:12px;color:var(--teal)}
+.kartya .all.kesz{color:#2f7d4f}
+.kisgomb{width:34px;height:34px;border:0;border-radius:50%;padding:0;background:url(gui/vissza_gomb_alap.png) center/100% no-repeat;color:#fbf1df;font:italic 800 18px Georgia,serif;display:flex;align-items:center;justify-content:center}
+.kisgomb:active{transform:scale(.92)}
+.kisgomb.ures{visibility:hidden}
+.kisgomb svg{width:18px;height:18px}
+/* full picture viewer + info sheet */
+.fedo{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.fedo .teljes{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px 16px 24px}
+.fedo .teljes img{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 6px 20px #0003}
+.fatyol2{position:fixed;inset:0;z-index:8;background:#1f2b27b3;display:flex;align-items:center;justify-content:center;padding:20px}
+.infolap{width:min(100%,360px);background:var(--card);border:2px solid #d9bf94;border-radius:18px;padding:12px 14px 14px;box-shadow:0 10px 30px #0004}
+.infolap h3{margin:0 0 10px;text-align:center;color:#fff;font-size:18px;border-style:solid;border-width:15px 18px 16px;border-image:url(gui/fejlec_szalag.png) 36 43 38 43 fill;line-height:20px;padding:0 6px}
+.infolap .s{display:flex;justify-content:space-between;padding:10px 6px;border-bottom:1px solid var(--line);font-size:16px}
+.infolap .s b{color:var(--teal)}
+.infolap .gomb{display:block;margin:16px auto 2px;height:54px;min-height:0;width:62%;padding:0;font-size:17px}
+.infolap .gomb:hover,.infolap .gomb:active{border-image-source:url(gui/fo_gomb.png);color:#fff}
 /* coloring */
-#vaszonDoboz{flex:1;position:relative;overflow:hidden;background:#fff;touch-action:none}
+#vaszonDoboz{flex:1;position:relative;overflow:hidden;background:#fff;touch-action:none;margin:0 8px;border-radius:12px}
 #vaszon{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.paletta{flex:0 0 auto;display:flex;touch-action:pan-x;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;cursor:grab;gap:10px;overflow-x:auto;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:#f7f4f0;border-top:1px solid var(--line);scrollbar-width:none}
+.paletta{flex:0 0 auto;display:flex;touch-action:pan-x;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;cursor:grab;gap:10px;overflow-x:auto;padding:4px 6px;margin:8px 8px calc(8px + env(safe-area-inset-bottom));border-style:solid;border-width:20px 22px 21px;border-image:url(gui/palettasav.png) 46 48 45 48 fill;scrollbar-width:none}
 .paletta::-webkit-scrollbar{display:none}
-.kor{flex:0 0 auto;width:52px;height:52px;border-radius:50%;border:2px solid #0003;font:inherit;font-weight:800;font-size:17px;position:relative;background:var(--c)}
-.kor.be{outline:4px solid var(--ink);outline-offset:2px}
-.kor.kesz::after{content:"✓";position:absolute;right:-5px;top:-5px;width:20px;height:20px;border-radius:50%;background:#3d8b5a;color:#fff;font-size:12px;line-height:20px}
+.kor{flex:0 0 auto;width:52px;height:52px;border-radius:50%;border:0;padding:0;font:inherit;font-weight:800;font-size:17px;position:relative;background:url(gui/festekpotty_keret.png) center/100% no-repeat,var(--c)}
+.kor.be{outline:4px solid var(--teal);outline-offset:2px}
+.kor.kesz::after{content:"✓";position:absolute;right:-5px;top:-5px;width:20px;height:20px;border-radius:50%;background:#2f7d4f;color:#fff;font-size:12px;line-height:20px}
 .kor.kesz{opacity:.5}
 /* settings */
 .lista{flex:1;overflow-y:auto;padding:14px 16px 40px}
 .sor{margin-bottom:18px}
 .sor b{display:block;margin:0 0 8px 2px;font-size:16px}
-.valaszto{display:flex;gap:8px}
-.valaszto button{flex:1;border:0;border-radius:12px;background:#fff;font:inherit;font-weight:700;min-height:44px;color:var(--ink)}
-.valaszto button.be{background:var(--ink);color:#fff}
-.torol{width:100%;background:#d9534f;color:#fff}
-.uzenet{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2a2452e6;color:#fff;padding:10px 16px;border-radius:14px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+.valaszto{display:flex;gap:6px}
+.valaszto button{flex:1;font:inherit;font-weight:800;color:var(--ink);background:none;border-style:solid;border-width:14px 15px;border-image:url(gui/ful_inaktiv.png) 33 35 fill;padding:0;line-height:16px}
+.valaszto button.be{border-image-source:url(gui/ful_aktiv.png);color:#fff}
+.torol{width:100%;background:#c0574c;color:#fff}
+.uzenet{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#263b35e6;color:#fff;padding:10px 16px;border-radius:14px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 .uzenet.lat{opacity:1}
 </style>
 </head>
 <body>
 <!-- loading -->
-<section id="betolto" class="kepernyo lat"><div class="hatter"></div>
-  <div class="kozep"><div class="cim">Számfestő</div><div class="sav"><i id="savCsik"></i></div><div id="savSzoveg" style="text-align:center;font-weight:700">Betöltés…</div></div>
+<section id="betolto" class="kepernyo lat"><div class="hatter"></div><div class="logo" role="img" aria-label="Színekre bontva, avagy a számok története"></div>
+  <div class="kozep"><div class="sav"><i id="savCsik"></i></div><div id="savSzoveg" style="text-align:center;font-weight:800">Betöltés…</div></div>
   <div class="verzio">v1.0</div></section>
 <!-- menu -->
-<section id="menu" class="kepernyo"><div class="hatter"></div><div class="fatyol"></div>
-  <div class="kozep"><div class="cim" style="margin-bottom:40px">Számfestő</div>
-    <button class="gomb fo" data-ugras="kepter">Kifestés</button>
-    <button class="gomb" data-ugras="beall">Beállítások</button></div>
+<section id="menu" class="kepernyo"><div class="hatter"></div><div class="logo" role="img" aria-label="Színekre bontva, avagy a számok története"></div>
+  <div class="kozep">
+    <button class="gomb k-masod" data-ugras="kepter">Képtár</button>
+    <button class="gomb k-masod" data-ugras="beall">Beállítások</button></div>
   <div class="verzio">v1.0</div></section>
 <!-- library -->
 <section id="kepter" class="kepernyo">
-  <div class="fejlec"><button class="gomb vissza" data-ugras="menu">‹ Menü</button><h2>Képtár</h2><span></span></div>
+  <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Képtár</h2><span></span></div>
   <div class="tipus" id="tipus"></div><div class="fulek" id="fulek"></div><div class="racs" id="racs"></div></section>
 <!-- coloring -->
 <section id="festo" class="kepernyo">
-  <div class="fejlec"><button class="gomb vissza" data-ugras="kepter">‹ Képtár</button><h2 id="festoCim"></h2><span class="jobb" id="szazalek"></span></div>
+  <div class="fejlec"><button class="gomb vissza" data-ugras="kepter" aria-label="Vissza a képtárba"></button><h2 id="festoCim"></h2><span class="jobb" id="szazalek"></span></div>
   <div id="vaszonDoboz"><canvas id="vaszon"></canvas></div>
   <div class="paletta" id="paletta"></div></section>
 <!-- settings -->
 <section id="beall" class="kepernyo">
-  <div class="fejlec"><button class="gomb vissza" data-ugras="menu">‹ Menü</button><h2>Beállítások</h2><span></span></div>
+  <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Beállítások</h2><span></span></div>
   <div class="lista" id="beallLista"></div></section>
 <div class="uzenet" id="uzenet"></div>
 <script src="jatek.js"></script>

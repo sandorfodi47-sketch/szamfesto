@@ -79,11 +79,41 @@ function kepterRajzol() {
   for (const kep of ebben) {
     if (aktKat !== "Mind" && kep.kat !== aktKat) continue;
     const p = szazalekOf(tarolo(kep)), d = document.createElement("div"); d.className = "kartya";
+    // bottom-left: finished colour picture; bottom-right: info sheet (own picture and data on every card)
     d.innerHTML = `<div class="k"><img src="kepek/${kep.id}/kicsi.jpg" loading="lazy"><div class="feher" style="opacity:${(1 - p) * .92}"></div>` +
       `<img src="kepek/${kep.id}/kicsi_vonal.png" loading="lazy" onerror="this.remove()"></div>` +
-      `<p class="nev">${kep.cim || ""}</p><p>${p >= .999 ? "Kész ✓" : p > 0 ? Math.round(p * 100) + "%" : "Új"}<span class="adat">${kep.szin ? " · " + kep.szin + " szín · " + kep.mezo + " mező" : ""}</span></p>`;
-    d.onclick = () => festo.nyit(kep); racs.appendChild(d);
+      `<div class="also"><button class="kisgomb${kep.festmeny ? "" : " ures"}" data-m="kep" aria-label="Kész kép megnézése">${IKON_KEP}</button>` +
+      `<div><p class="nev">${kep.cim || ""}</p><p class="all${p >= .999 ? " kesz" : ""}">${allapot(p)}</p></div>` +
+      `<button class="kisgomb" data-m="info" aria-label="Kép adatai">i</button></div>`;
+    d.onclick = e => { const m = e.target.closest("[data-m]"); if (!m) return festo.nyit(kep);
+      e.stopPropagation(); if (m.dataset.m === "kep") teljesKep(kep); else infoLap(kep); };
+    racs.appendChild(d);
   }
+}
+const allapot = p => p >= .999 ? "Kész ✓" : p > 0 ? Math.round(p * 100) + "%" : "Új";
+// small picture icon drawn here (two frames, hill and sun) until Codex's kit icon arrives
+const IKON_KEP = `<svg viewBox="0 0 24 24" fill="none" stroke="#fbf1df" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="15" height="12" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v9"/><path d="M4 18l5-5 4 4 2-2 3 3" /><circle cx="13.5" cy="10.5" r="1.3" fill="#fbf1df" stroke="none"/></svg>`;
+
+// full-screen finished painting with the round back arrow
+function teljesKep(kep) {
+  const f = document.createElement("div"); f.className = "fedo";
+  f.innerHTML = `<div class="fejlec"><button class="gomb vissza" aria-label="Vissza"></button><h2></h2><span></span></div>` +
+    `<div class="teljes"><img src="kepek/${kep.id}/kesz.jpg" alt=""></div>`;
+  f.querySelector("h2").textContent = kep.cim || "";
+  f.querySelector(".vissza").onclick = () => f.remove();
+  document.body.appendChild(f);
+}
+// info sheet: name, progress, colours, fields
+function infoLap(kep) {
+  const p = szazalekOf(tarolo(kep)), f = document.createElement("div"); f.className = "fatyol2";
+  f.innerHTML = `<div class="infolap"><h3></h3>` +
+    `<div class="s"><span>Festés állása</span><b>${p >= .999 ? "Kész ✓" : Math.floor(p * 100) + "%"}</b></div>` +
+    `<div class="s"><span>Színek száma</span><b>${kep.szin || "–"} szín</b></div>` +
+    `<div class="s"><span>Mezők száma</span><b>${kep.mezo || "–"} mező</b></div>` +
+    `<button class="gomb k-masod">Bezárás</button></div>`;
+  f.querySelector("h3").textContent = kep.cim || "";
+  f.onclick = e => { if (e.target === f || e.target.closest(".gomb")) f.remove(); };
+  document.body.appendChild(f);
 }
 
 // ------------------------------------------------------------ settings screen
