@@ -110,7 +110,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .papir{position:absolute;inset:0;background:url(gui/papir.jpg) center/cover}
 .menu-erme{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:2}
 #menu .logo{top:calc(9% + env(safe-area-inset-top));height:13%}
-.csempek{position:absolute;left:50%;top:29%;transform:translateX(-50%);width:min(90%,420px);display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.csempek{position:absolute;left:50%;top:29%;transform:translateX(-50%);width:min(90%,420px,calc(71vh - 240px));width:min(90%,420px,calc(71dvh - 240px));display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .csempe{background:var(--card);border:2px solid #d9bf94;border-radius:20px;padding:10px 6px 12px;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 3px 0 #d9bf94}
 .csempe img{width:100%;max-width:150px;aspect-ratio:1;object-fit:contain}
 .csempe b{font-size:18px}
@@ -216,6 +216,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Beállítások</h2><span></span></div>
   <div class="lista" id="beallLista"></div></section>
 <div class="uzenet" id="uzenet"></div>
-<script src="jatek.js?v=1795868078"></script>
+<script src="jatek.js?v=1795868377"></script>
 </body>
 </html>
