@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795904762";
+const BUILD = "1795904947";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -824,10 +824,10 @@ async function atalakit(fajl, szint, jelez) {
   cx.drawImage(bm, sx, sy, sw, sh, 0, 0, SW, SH); const eles = cx.getImageData(0, 0, SW, SH).data;   // sharp copy for faces
   jelez("Arcok keresése…"); const arcDobozok = await arcokKeres(cv);   // real face finder (like a phone camera); null = not available
   const targyDobozok = await targyKeres(cv) || [];   // people and animals: hands, paws, animal faces get more detail
-  const targy = new Uint8Array(N);
-  for (const b of targyDobozok) for (let y = Math.max(0, b.y | 0); y <= Math.min(SH - 1, b.y + b.height | 0); y++) for (let x = Math.max(0, b.x | 0); x <= Math.min(SW - 1, b.x + b.width | 0); x++) targy[y * SW + x] = 1;
   cx.filter = "blur(1.2px)"; cx.drawImage(bm, sx, sy, sw, sh, 0, 0, SW, SH); cx.filter = "none";   // soft, painterly base
   const px = cx.getImageData(0, 0, SW, SH).data, N = SW * SH;
+  const targy = new Uint8Array(N);
+  for (const b of targyDobozok) for (let y = Math.max(0, b.y | 0); y <= Math.min(SH - 1, b.y + b.height | 0); y++) for (let x = Math.max(0, b.x | 0); x <= Math.min(SW - 1, b.x + b.width | 0); x++) targy[y * SW + x] = 1;
   // FACE RULE (Sanyi): everything as before, only faces get much more detail. Compact, face-sized skin-coloured blobs
   // get a face zone (plus a margin for eyes, brows, hairline). Inside it the photo is used sharp, speckle cleanup is off
   // and small fields (eye, pupil, brow, nostril, mouth) are kept instead of melting into the skin.
