@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795875679";
+const BUILD = "1795876227";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -207,7 +207,7 @@ if (NYELV === "en") {
     new MutationObserver(ms => { for (const m of ms) { if (m.type === "characterData") forditFa(m.target); else m.addedNodes.forEach(forditFa);
       if (m.type === "attributes") forditFa(m.target); } })
       .observe(document.body, { childList: true, subtree: true, characterData: true }); };
-  const logo = () => document.querySelectorAll(".logo").forEach(l => { l.classList.add("szoveges"); l.innerHTML = "<b>Colours Unfolded,</b><i>or the Story of Numbers</i>"; });
+  const logo = () => document.querySelectorAll(".logo").forEach(l => { l.classList.add("szoveges"); l.innerHTML = "<b>Colours Unfolded,</b><i>or the Story of Numbers</i><span class=\"pottyok\"><span style=\"background:#c0735a\"></span><span style=\"background:#1f7a72\"></span><span style=\"background:#e0a94a\"></span></span>"; });
   const kezd = () => { indul(); logo(); }; if (document.body) kezd(); else document.addEventListener("DOMContentLoaded", kezd);
 }
 function nyelvValt(ny) { try { localStorage.setItem("nyelv", ny); } catch (e) {} location.reload(); }

@@ -169,9 +169,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .nyelv button{min-width:62px;height:40px;border-radius:12px;border:2px solid #c9a876;box-shadow:0 3px 0 #c9a876;background:var(--card);font:inherit;font-weight:800;font-size:15px;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:5px;padding:0 10px}
 .nyelv button.be{background:var(--teal);color:#fff;border-color:#174640;box-shadow:0 3px 0 #174640}
 .nyelv svg{width:20px;height:14px;border-radius:2px}
-.logo.szoveges{background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:Georgia,"Times New Roman",serif;color:#174d47;line-height:1.1}
-.logo.szoveges b{font-size:clamp(28px,9.5vw,46px)}
-.logo.szoveges i{font-size:clamp(16px,5.2vw,26px);color:#6b5442;margin-top:4px}
+.logo.szoveges{background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:Georgia,"Times New Roman",serif;color:#174d47;line-height:1.05}
+.logo.szoveges b{font-size:min(9vw,7vh,100px);font-weight:900;letter-spacing:-.01em;text-shadow:0 2px 0 rgba(255,255,255,.55)}
+.logo.szoveges i{font-size:min(5.4vw,4.2vh,60px);color:#6b5442;margin-top:.25em}
+.logo.szoveges .pottyok{display:flex;gap:min(3.4vw,34px);margin-top:min(2.4vw,22px)}
+.logo.szoveges .pottyok span{width:min(1.7vw,15px);height:min(1.7vw,15px);border-radius:50%}
 </style>
 </head>
 <body>
@@ -224,6 +226,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Beállítások</h2><span></span></div>
   <div class="lista" id="beallLista"></div></section>
 <div class="uzenet" id="uzenet"></div>
-<script src="jatek.js?v=1795875679"></script>
+<script src="jatek.js?v=1795876227"></script>
 </body>
 </html>
