@@ -1,3 +1,3 @@
-CC0 - Vrymaa, Paintbrush Hairbrush - Soft brush (3 edited clips): https://freesound.org/people/Vrymaa/sounds/753283/
-CC0 - Kenney, Interface Sounds: https://kenney.nl/assets/interface-sounds
-click_002 = koppintas; confirmation_001 = kep-kesz; glass_001 = festekerme.
+ecset_1-3: Vrymaa, Paintbrush Hairbrush - Soft brush (CC0), vagott klipek. https://freesound.org/people/Vrymaa/sounds/753283/
+Az uj rossz_mezo, szin_kesz, kep_kesz, gomb, erme es ajandek: helyben szintetizalt eredeti hangok, CC0.
+A korabbi koppintas, kep-kesz es festekerme WAV: Kenney Interface Sounds, CC0. https://kenney.nl/assets/interface-sounds
