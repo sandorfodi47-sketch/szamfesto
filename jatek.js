@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795898620";
+const BUILD = "1795898756";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -243,7 +243,7 @@ const HANGOK = {}; let hangCtx = null;
 function hangIndit() {
   if (hangCtx) { if (hangCtx.state !== "running") hangCtx.resume().catch(() => {}); return; }
   try { hangCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-  HANG_NEVEK.forEach(n => fetch(`hangok/${n}.wav?v=6`).then(r => r.arrayBuffer())
+  HANG_NEVEK.forEach(n => fetch(`hangok/${n}.wav?v=7`).then(r => r.arrayBuffer())
     .then(b => new Promise((ok, hiba) => hangCtx.decodeAudioData(b, ok, hiba))).then(buf => { HANGOK[n] = buf; }).catch(() => {}));
 }
 hangIndit();   // load and decode right away, so the very first tap already has its sound (the context starts on the first touch)
