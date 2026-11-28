@@ -17,11 +17,22 @@ const beallitasok = [
   ["hang", "Hangok", ["Be", "Ki"], 0],
 ];
 // sounds (Codex's CC0 pack): brush on a painted field, chime when the picture is done, soft tap on buttons
-const HANGOK = {}; ["ecset_1", "ecset_2", "ecset_3", "rossz_mezo", "szin_kesz", "kep_kesz", "gomb", "erme", "ajandek", "uzenet"].forEach(n => { const a = new Audio(`hangok/${n}.wav?v=6`); a.preload = "auto"; HANGOK[n] = a; });
+// played through Web Audio: iPhone Safari ignores the volume of <audio> elements, a gain node works everywhere
+const HANG_NEVEK = ["ecset_1", "ecset_2", "ecset_3", "rossz_mezo", "szin_kesz", "kep_kesz", "gomb", "erme", "ajandek", "uzenet"];
+const HANGOK = {}; let hangCtx = null;
+function hangIndit() {
+  if (hangCtx) { if (hangCtx.state === "suspended") hangCtx.resume(); return; }
+  try { hangCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  HANG_NEVEK.forEach(n => fetch(`hangok/${n}.wav?v=6`).then(r => r.arrayBuffer())
+    .then(b => new Promise((ok, hiba) => hangCtx.decodeAudioData(b, ok, hiba))).then(buf => { HANGOK[n] = buf; }).catch(() => {}));
+}
+["pointerdown", "touchend", "keydown"].forEach(e => document.addEventListener(e, hangIndit, { capture: true, passive: true }));
 function hang(n, hangero = .7) {
-  if (B.get("hang", 0) !== 0 || !HANGOK[n]) return;
-  try { const a = HANGOK[n].cloneNode(); const kat = n.startsWith("ecset") ? "h_ecset" : n === "gomb" ? "h_gomb" : "h_jelzes";
-    a.volume = Math.min(1, hangero * B.get("hangero", 70) / 70 * B.get(kat, 100) / 100); a.play().catch(() => {}); } catch (e) {}   // 70 % = the original level
+  if (B.get("hang", 0) !== 0) return;
+  hangIndit(); if (!hangCtx || !HANGOK[n]) return;
+  const kat = n.startsWith("ecset") ? "h_ecset" : n === "gomb" ? "h_gomb" : "h_jelzes";
+  const v = Math.min(1, hangero * B.get("hangero", 70) / 70 * B.get(kat, 100) / 100); if (v <= 0) return;   // 70 % = the original level
+  try { const f = hangCtx.createBufferSource(), g = hangCtx.createGain(); f.buffer = HANGOK[n]; g.gain.value = v; f.connect(g).connect(hangCtx.destination); f.start(); } catch (e) {}
 }
 const szamKuszob = () => [20, 15, 11][B.get("szammeret", 1)];   // a number shows only once it is comfortably readable
 const szamSzorzo = () => [.85, 1, 1.25][B.get("szammeret", 1)];
