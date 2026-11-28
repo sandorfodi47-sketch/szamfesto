@@ -108,7 +108,7 @@ function kartya(kep) {
     const p = szazalekOf(tarolo(kep)), d = document.createElement("div"); d.className = "kartya";
     // bottom-left: finished colour picture; bottom-right: info sheet (own picture and data on every card)
     const elo = p > 0 && ELO[tarolo(kep)];   // real progress: painted fields in colour, the rest white
-    d.innerHTML = `<div class="k"><img src="${elo || (kep.url ? kep.url.kicsi : `kepek/${kep.id}/kicsi.jpg`)}" loading="lazy"><div class="feher" style="opacity:${elo ? 0 : (1 - p) * .92}"></div>` +
+    d.innerHTML = `<div class="k"><img src="${elo || (kep.url ? kep.url.kicsi : `kepek/${kep.id}/kicsi.jpg`)}" loading="lazy"><div class="feher" style="opacity:${elo ? 0 : p > 0 ? (1 - p) * .92 : 1}"></div>` +
       `<img src="${kep.url ? kep.url.vonal : `kepek/${kep.id}/kicsi_vonal.png`}" loading="lazy" onerror="this.remove()"></div>` +
       `<div class="also"><button class="kisgomb kep${kep.festmeny ? "" : " ures"}" data-m="kep" aria-label="Kész kép megnézése"></button>` +
       `<div><p class="nev">${kep.cim || ""}</p><p class="all${p >= .999 ? " kesz" : ""}">${allapot(p)}</p></div>` +
