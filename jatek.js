@@ -536,7 +536,7 @@ const festo = (() => {
     for (let i = regKezd[r]; i < regKezd[r + 1]; i++) {
       const p = regPix[i], o = p * 4;
       if (rgb && keszAdat) {   // palette colour, shaded by the painting's brightness at this pixel (brush texture, one colour)
-        const f = Math.pow((.3 * keszAdat[o] + .59 * keszAdat[o + 1] + .11 * keszAdat[o + 2] + 8) / (mezoFeny[r] + 8), .75);
+        const f = Math.min(1.15, Math.max(.85, Math.pow((.3 * keszAdat[o] + .59 * keszAdat[o + 1] + .11 * keszAdat[o + 2] + 8) / (mezoFeny[r] + 8), .5)));   // gentle: ±15% at most, no strong bands
         d[o] = Math.min(255, rgb[0] * f); d[o + 1] = Math.min(255, rgb[1] * f); d[o + 2] = Math.min(255, rgb[2] * f);
       }
       else if (rgb) { d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; }
