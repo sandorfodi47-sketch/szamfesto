@@ -443,6 +443,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.1", "2026.11.28.", [
+    ["13:20", "Új hangok (koppintás, rossz mező, kész szín, kész kép, érme, ajándék, üzenet); a hangerő iPhone-on is működik; a kártyák elsőre is a haladást mutatják; a főmenü és a Beállítások kisebb képernyőn is elfér"],
     ["12:30", "Kifestett mezők egyszínűek, a festmény árnyalatával (nincs több vegyes szín egy mezőn belül)"],
     ["12:10", "Hangok: ecsethang festéskor, tompa hang rossz mezőre, csengés ha egy szín vagy a kép kész, koppintás a gombokon; Hangok kapcsoló, külön hangerő-csúszkák (fő, ecset, jelzőhangok, gombok)"],
     ["12:00", "Apró javítások: nagyobb érmeszámláló és alsó gombok, görgethető verziótörténet, a Beállítások papírhátteret kapott, képtár-kártya javítás"],
