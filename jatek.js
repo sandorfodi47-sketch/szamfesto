@@ -17,7 +17,7 @@ const beallitasok = [
   ["hang", "Hangok", ["Be", "Ki"], 0],
 ];
 // sounds (Codex's CC0 pack): brush on a painted field, chime when the picture is done, soft tap on buttons
-const HANGOK = {}; ["ecset_1", "ecset_2", "ecset_3", "rossz_mezo", "szin_kesz", "kep_kesz", "gomb", "erme", "ajandek"].forEach(n => { const a = new Audio(`hangok/${n}.wav?v=5`); a.preload = "auto"; HANGOK[n] = a; });
+const HANGOK = {}; ["ecset_1", "ecset_2", "ecset_3", "rossz_mezo", "szin_kesz", "kep_kesz", "gomb", "erme", "ajandek"].forEach(n => { const a = new Audio(`hangok/${n}.wav?v=6`); a.preload = "auto"; HANGOK[n] = a; });
 function hang(n, hangero = .7) {
   if (B.get("hang", 0) !== 0 || !HANGOK[n]) return;
   try { const a = HANGOK[n].cloneNode(); const kat = n.startsWith("ecset") ? "h_ecset" : n === "gomb" ? "h_gomb" : "h_jelzes";
