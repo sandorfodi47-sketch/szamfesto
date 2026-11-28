@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795898905";
+const BUILD = "1795900235";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -14,6 +14,21 @@ fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text
 // version history) is swapped from this table by a watcher. Picture titles stay in their original language.
 const NYELV = (() => { try { return localStorage.getItem("nyelv") === "en" ? "en" : "hu"; } catch (e) { return "hu"; } })();
 const EN = {
+  "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték": "Gifts and friends: nickname and friend code, add friends by code, send your own pictures as gifts (“I made this for you ❤️”), a red dot and an envelope to unwrap for the recipient",
+  "Kapott ajándékok": "Received gifts", "Barátok": "Friends", "🎁 Küldés": "🎁 Send", "Kinek küldöd?": "Who is it for?", "Ezt neked készítettem ❤️": "I made this for you ❤️",
+  "🎁 Elküldöm": "🎁 Send it", "Mégse": "Cancel", "Küldés…": "Sending…", "Elküldve! 🎁": "Sent! 🎁", "Nem sikerült elküldeni. Próbáld újra.": "Couldn't send it. Please try again.",
+  "Válaszd ki, kinek küldöd": "Choose who it's for", "A barátkódod – add meg a barátodnak": "Your friend code – give it to your friend",
+  "+ Hozzáad": "+ Add", "Barátkérelmek": "Friend requests", "Barátaid": "Your friends", "Elküldött kérések": "Sent requests", "Igen": "Yes", "Nem": "No",
+  "Elküldve, válaszra vár": "Sent, waiting for an answer", "✎ módosítás": "✎ change", "Mi legyen a beceneved?": "What should your nickname be?",
+  "A barátaid ezt látják.": "Your friends see this.", "Kész": "Done", "Új becenév": "New nickname",
+  "Barátkérés elküldve ✓": "Friend request sent ✓", "Barátok lettetek! 🎉": "You are friends now! 🎉", "Nincs ilyen kód": "No such code", "Ez a saját kódod 🙂": "That's your own code 🙂",
+  "Még nincs barátod. Add meg valakinek a kódodat, vagy írd be az övét.": "No friends yet. Give someone your code, or type in theirs.",
+  "Még nincs barátod. Az Ajándékok › Barátok fülön add hozzá a kódjával.": "No friends yet. Add them with their code under Gifts › Friends.",
+  "Még nem kaptál ajándékot. Ha egy barátod küld egy képet, itt találod.": "No gifts yet. When a friend sends you a picture, you'll find it here.",
+  "Koppints a kibontáshoz": "Tap to unwrap", "Koppints a letöltéshez": "Tap to download", "🎨 Festem!": "🎨 Paint it!",
+  "🎁 Ajándékot kaptál!": "🎁 You got a gift!", "👋 Barátkérésed jött!": "👋 You have a friend request!",
+  "A szerver most nem érhető el. Próbáld újra később.": "The server can't be reached now. Please try again later.", "A szerver most nem érhető el": "The server can't be reached now",
+  "Az ajándékokhoz és a barátokhoz adj meg egy becenevet.": "Choose a nickname for gifts and friends.",
   "Segítségek: 💡 Segéd (1-ért bekapcsolja a kiemelést egy képen, a kép végéig; alapból nincs kiemelés) és 💣 Bomba (becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek); a Boltban vehetők, az érme melletti ▼ fül mutatja, mennyi van; tesztidőszakban mindenki kap 3 segédet és 3 bombát": "Helpers: 💡 Helper (one turns on the highlight for a picture, until it's done; no highlight by default) and 💣 Bomb (it lands, and wherever it splashes the fields get coloured); buy them in the Shop, the ▼ next to the coins shows how many you have; everyone gets 3 helpers and 3 bombs during the test period",
   "Segítségek": "Helpers", "érméért": "for coins", "Segéd": "Helper", "Bomba": "Bomb", "Bolt › Segítségek": "Shop › Helpers",
   "1 segéd": "1 helper", "5 segéd": "5 helpers", "1 bomba": "1 bomb", "5 bomba": "5 bombs", "5 képhez": "for 5 pictures",
@@ -193,6 +208,7 @@ const EN = {
   "Az első festett képek": "The first painted pictures", "Az első változat: vonalas kifestők": "The first version: line-art colouring pages",
 };
 const EN_MINTA = [
+  [/^(.+) ajándékot küldött$/, "$1 sent you a gift"], [/^Becenév: (.*)$/, "Nickname: $1"], [/^(.+) küldte · „(.+)”$/, "From $1 · “$2”"],
   [/^Nincs elég festékérméd \((\d+) kell\)$/, "Not enough paint coins ($1 needed)"], [/^\+(\d+) segéd 💡$/, "+$1 helper 💡"], [/^\+(\d+) bomba 💣$/, "+$1 bomb 💣"],
   [/^(\d+) mező$/, "$1 fields"], [/^(\d+) szín$/, "$1 colours"], [/^Ez a (\d+)\. szín mezője$/, "This field is colour $1"],
   [/^Saját kép (\d+)$/, "My picture $1"], [/^Hiba a betöltésnél: (.*)$/, "Loading error: $1"],
@@ -260,8 +276,8 @@ const szamSzorzo = () => [.85, 1, 1.25][B.get("szammeret", 1)];
 
 // ------------------------------------------------------------ screens
 function mutat(id) { document.querySelectorAll(".kepernyo").forEach(e => e.classList.toggle("lat", e.id === id));
-  if (id !== "festo") festo.leall(); if (id === "kepter") kepterRajzol(); if (id === "sajat") sajatOldal(); if (id === "beall") beallRajzol();
-  if (id === "kepter" || id === "sajat") $("#festo .vissza").dataset.ugras = id; }
+  if (id !== "festo") festo.leall(); if (id === "kepter") kepterRajzol(); if (id === "sajat") sajatOldal(); if (id === "beall") beallRajzol(); if (id === "ajandek") ajandekOldal(); if (id === "menu") ajandekPottyFrissit();
+  if (id === "kepter" || id === "sajat" || id === "ajandek") $("#festo .vissza").dataset.ugras = id; }
 document.addEventListener("click", e => { const b = e.target.closest("[data-ugras]"); if (b) mutat(b.dataset.ugras); });
 document.querySelectorAll(".lenyit").forEach(g => g.onclick = e => {   // ▼ next to any coin counter: helpers and bombs
   e.stopPropagation(); const l = $("#keszletLap"), r = g.closest(".erme-szaml").getBoundingClientRect();
@@ -544,7 +560,7 @@ async function sajatTolt() {
 }
 function sajatKep(r) {
   const u = b => URL.createObjectURL(b);
-  return { id: r.id, cim: r.cim, festmeny: true, szin: r.adat.pal.length, mezo: r.adat.regiok.length, sajat: true,
+  return { id: r.id, cim: r.cim, festmeny: true, szin: r.adat.pal.length, mezo: r.adat.regiok.length, sajat: true, kapott: !!r.kapott, kuldo: r.kuldo, uzenet: r.uzenet, ajId: r.ajId,
     mem: { adat: r.adat, regiok: r.regiok }, url: { kesz: u(r.kesz), kicsi: u(r.kicsi), vonal: u(r.vonal) } };
 }
 async function sajatMent(r) {
@@ -558,6 +574,181 @@ async function sajatTorol(id) {
   await sajatTolt(); sajatOldal();
 }
 sajatTolt();
+
+// ------------------------------------------------------------ server: friends and gifts (Supabase, free tier)
+// A player signs in anonymously (no email, no password) and gets a nickname + a friend code. Row Level Security on the
+// server: everyone sees only themselves, their friends and the gifts they sent or received.
+const SZERVER = { url: "https://vmkqhznhyydcnzskuduc.supabase.co", kulcs: "sb_publishable_3tMOpp2KuwTxzEkYBh1hag_efqpJJ1-" };
+const SZ = {
+  munkamenet() { try { return JSON.parse(localStorage.getItem("sz_munkamenet") || "null"); } catch (e) { return null; } },
+  ment(d) { try { localStorage.setItem("sz_munkamenet", JSON.stringify({ t: d.access_token, r: d.refresh_token, lejar: d.expires_at || (Date.now() / 1000 + (d.expires_in || 3600)) })); } catch (e) {} },
+  fej(t) { return { apikey: SZERVER.kulcs, "Content-Type": "application/json", ...(t ? { Authorization: "Bearer " + t } : {}) }; },
+  async token() {
+    const m = this.munkamenet();
+    if (m && m.lejar > Date.now() / 1000 + 60) return m.t;
+    if (m && m.r) { const r = await fetch(SZERVER.url + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: this.fej(), body: JSON.stringify({ refresh_token: m.r }) });
+      if (r.ok) { const d = await r.json(); this.ment(d); return d.access_token; } }
+    const r = await fetch(SZERVER.url + "/auth/v1/signup", { method: "POST", headers: this.fej(), body: "{}" });
+    if (!r.ok) throw new Error("A szerver most nem érhető el"); const d = await r.json(); this.ment(d); return d.access_token;
+  },
+  en() { const m = this.munkamenet(); if (!m) return null; try { return JSON.parse(atob(m.t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub; } catch (e) { return null; } },
+  async kerd(ut, opt = {}) {
+    const t = await this.token();
+    const r = await fetch(SZERVER.url + "/rest/v1/" + ut, { ...opt, headers: { ...this.fej(t), ...(opt.headers || {}) } });
+    if (!r.ok) throw new Error(await r.text()); const s = await r.text(); return s ? JSON.parse(s) : null;
+  },
+  rpc(nev, adat) { return this.kerd("rpc/" + nev, { method: "POST", body: JSON.stringify(adat) }); },
+};
+const avSzin = s => ["#c0506a", "#3a8fb0", "#e0a94a", "#5d9a5a", "#8a6bc0", "#d9733a"][[...(s || "?")].reduce((a, c) => a + c.charCodeAt(0), 0) % 6];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const b64 = async x => { const b = x instanceof Blob ? new Uint8Array(await x.arrayBuffer()) : x instanceof ArrayBuffer ? new Uint8Array(x) : new Uint8Array(x.buffer, x.byteOffset, x.byteLength);
+  let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
+const b64Bajt = s => { const t = atob(s), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return b; };
+
+// my profile: asks for a nickname the first time, returns the friend code
+async function profil() {
+  try { const k = localStorage.getItem("sz_kod"); if (k) return k; } catch (e) {}
+  const nev = await kerdez("Mi legyen a beceneved?", "A barátaid ezt látják.", "pl. Sanyi");
+  if (!nev) return null;
+  const kod = await SZ.rpc("profil", { p_becenev: nev });
+  try { localStorage.setItem("sz_kod", kod); localStorage.setItem("sz_nev", nev); } catch (e) {}
+  return kod;
+}
+function kerdez(cim, szoveg, minta, alap = "") {
+  return new Promise(ok => {
+    const f = document.createElement("div"); f.className = "fatyol2";
+    f.innerHTML = `<div class="infolap kuldlap"><h3>${esc(cim)}</h3><p class="bolt-p">${esc(szoveg)}</p><input maxlength="24" placeholder="${esc(minta)}" value="${esc(alap)}"><button class="gomb k-masod ok">Kész</button></div>`;
+    const inp = f.querySelector("input"), vege = v => { f.remove(); ok(v); };
+    f.querySelector(".ok").onclick = () => vege(inp.value.trim() || null);
+    inp.onkeydown = e => { if (e.key === "Enter") vege(inp.value.trim() || null); };
+    f.onclick = e => { if (e.target === f) vege(null); };
+    document.body.appendChild(f); setTimeout(() => inp.focus(), 50);
+  });
+}
+
+// ---- Ajándékok screen: received gifts | friends
+let ajFul = "kapott";
+document.querySelectorAll("#ajFulek .ful").forEach(b => b.onclick = () => { ajFul = b.dataset.f; document.querySelectorAll("#ajFulek .ful").forEach(x => x.classList.toggle("be", x === b)); ajandekOldal(); });
+async function ajandekOldal() {
+  const l = $("#ajLista"); l.innerHTML = `<p class="aj-ures">Betöltés…</p>`;
+  try {
+    const kod = await profil(); if (!kod) { l.innerHTML = `<p class="aj-ures">Az ajándékokhoz és a barátokhoz adj meg egy becenevet.</p>`; mutat("menu"); return; }
+    if (ajFul === "baratok") await baratokRajzol(l, kod); else await kapottRajzol(l);
+  } catch (e) { l.innerHTML = `<p class="aj-ures">A szerver most nem érhető el. Próbáld újra később.</p>`; }
+  ajandekPottyFrissit();
+}
+async function baratokLista() {
+  const en = SZ.en();
+  const sorok = await SZ.kerd("baratsag?select=id,kero,cel,elfogadva,k:jatekosok!baratsag_kero_fkey(becenev,kod),c:jatekosok!baratsag_cel_fkey(becenev,kod)&order=letrehozva.desc");
+  return sorok.map(s => { const enKertem = s.kero === en, masik = enKertem ? s.c : s.k;
+    return { id: s.id, masikId: enKertem ? s.cel : s.kero, nev: masik?.becenev || "?", kod: masik?.kod || "", elfogadva: s.elfogadva, bejovo: !enKertem && !s.elfogadva, kimeno: enKertem && !s.elfogadva }; });
+}
+async function baratokRajzol(l, kod) {
+  const lista = await baratokLista(), nev = (() => { try { return localStorage.getItem("sz_nev") || ""; } catch (e) { return ""; } })();
+  const sor = (b, gombok = "") => `<div class="barat"><span class="av" style="background:${avSzin(b.nev)}">${esc([...b.nev][0] || "?")}</span><span>${esc(b.nev)}${b.kimeno ? "<br><small>Elküldve, válaszra vár</small>" : ""}</span>${gombok}</div>`;
+  const bejovo = lista.filter(b => b.bejovo), baratok = lista.filter(b => b.elfogadva), kimeno = lista.filter(b => b.kimeno);
+  l.innerHTML = `<div class="aj-kod"><small>A barátkódod – add meg a barátodnak</small><b>${esc(kod)}</b><small>Becenév: ${esc(nev)} <button class="atnevez">✎ módosítás</button></small></div>
+    <div class="aj-sor"><input id="baratKod" placeholder="Barát kódja, pl. ECSET-1234" autocapitalize="characters" autocomplete="off"><button id="baratHozzaad">+ Hozzáad</button></div>
+    ${bejovo.length ? `<h4 class="aj-h">Barátkérelmek</h4>` + bejovo.map(b => sor(b, `<span class="gk"><button class="igen" data-id="${b.id}">Igen</button><button class="nem" data-id="${b.id}">Nem</button></span>`)).join("") : ""}
+    <h4 class="aj-h">Barátaid</h4>${baratok.length ? baratok.map(b => sor(b)).join("") : `<p class="aj-ures">Még nincs barátod. Add meg valakinek a kódodat, vagy írd be az övét.</p>`}
+    ${kimeno.length ? `<h4 class="aj-h">Elküldött kérések</h4>` + kimeno.map(b => sor(b)).join("") : ""}`;
+  l.querySelector("#baratHozzaad").onclick = async () => {
+    const k = l.querySelector("#baratKod").value.trim(); if (!k) return;
+    const v = await SZ.rpc("barat_keres", { p_kod: k });
+    uzen({ "elküldve": "Barátkérés elküldve ✓", "elfogadva": "Barátok lettetek! 🎉", "nincs ilyen kód": "Nincs ilyen kód", "ez a saját kódod": "Ez a saját kódod 🙂" }[v] || v);
+    ajandekOldal();
+  };
+  l.querySelectorAll(".igen").forEach(b => b.onclick = async () => { await SZ.kerd("baratsag?id=eq." + b.dataset.id, { method: "PATCH", body: '{"elfogadva":true}' }); uzen("Barátok lettetek! 🎉"); ajandekOldal(); });
+  l.querySelectorAll(".nem").forEach(b => b.onclick = async () => { await SZ.kerd("baratsag?id=eq." + b.dataset.id, { method: "DELETE" }); ajandekOldal(); });
+  l.querySelector(".atnevez").onclick = async () => {
+    const uj = await kerdez("Új becenév", "A barátaid ezt látják.", "pl. Sanyi", nev); if (!uj) return;
+    await SZ.rpc("profil", { p_becenev: uj }); try { localStorage.setItem("sz_nev", uj); } catch (e) {} ajandekOldal();
+  };
+}
+async function kapottRajzol(l) {
+  const en = SZ.en();
+  const lista = await SZ.kerd(`ajandekok?select=id,cim,uzenet,kibontva,letrehozva,k:jatekosok!ajandekok_kuldo_fkey(becenev)&cimzett=eq.${en}&order=letrehozva.desc`);
+  l.innerHTML = ""; const racs = document.createElement("div"); racs.className = "aj-racs";
+  const helyi = new Map(SAJ.kepek.filter(k => k.kapott).map(k => [k.ajId, k]));
+  for (const a of lista) {
+    const kep = helyi.get(a.id);
+    if (kep && a.kibontva) { const k = kartya(kep); const s = document.createElement("p"); s.className = "all"; s.textContent = "🎁 " + (a.k?.becenev || ""); k.querySelector(".also div")?.appendChild(s); racs.appendChild(k); continue; }
+    const b = document.createElement("button"); b.className = "boritekk";
+    b.innerHTML = `<span class="bi">✉️</span><span><b>${esc(a.k?.becenev || "Valaki")} ajándékot küldött</b><small>${a.kibontva ? "Koppints a letöltéshez" : "Koppints a kibontáshoz"}</small></span>`;
+    b.onclick = () => kibont(a, !a.kibontva);
+    l.appendChild(b);
+  }
+  if (racs.children.length) l.appendChild(racs);
+  if (!lista.length) l.innerHTML = `<p class="aj-ures">Még nem kaptál ajándékot. Ha egy barátod küld egy képet, itt találod.</p>`;
+}
+// open a gift: download it, the envelope opens, the picture slides out, then it's saved on the phone to paint
+async function kibont(a, animacio) {
+  uzen("Nyitás…");
+  const [r] = await SZ.kerd(`ajandekok?select=id,cim,uzenet,adat,regiok,kesz,kicsi&id=eq.${a.id}`);
+  const adat = r.adat, vonal = adat._vonal; delete adat._vonal;
+  const blob = (s, t) => s ? new Blob([b64Bajt(s)], { type: t }) : null;
+  const rek = { id: "a_" + r.id, ajId: r.id, cim: r.cim || "Ajándék", ido: Date.now(), kapott: true, kuldo: a.k?.becenev || "", uzenet: r.uzenet || "",
+    adat, regiok: b64Bajt(r.regiok).buffer, kesz: blob(r.kesz, "image/jpeg"), kicsi: blob(r.kicsi, "image/jpeg"), vonal: blob(vonal, "image/png") };
+  await sajatMent(rek); await sajatTolt();
+  if (!a.kibontva) { try { await SZ.kerd("ajandekok?id=eq." + a.id, { method: "PATCH", body: '{"kibontva":true}' }); } catch (e) {} }
+  const kep = SAJ.kepek.find(k => k.id === rek.id);
+  if (!animacio) { ajandekOldal(); return; }
+  const f = document.createElement("div"); f.className = "bontas";
+  f.innerHTML = `<div class="bor"><div class="kep"><img src="${kep.url.kicsi}"></div><div class="elo"></div><div class="fedel"></div><span class="pecset">❤</span></div>
+    <div class="szoveg">${esc(rek.kuldo)} küldte · „${esc(rek.cim)}”${rek.uzenet ? `<i>„${esc(rek.uzenet)}”</i>` : "<br><br>"}<button class="gomb k-masod">🎨 Festem!</button></div>`;
+  document.body.appendChild(f); hang("ajandek", .7);
+  const fed = f.querySelector(".fedel"), pe = f.querySelector(".pecset"), kp = f.querySelector(".kep"), sz = f.querySelector(".szoveg");
+  pe.animate([{ transform: "translateX(-50%) scale(1)" }, { transform: "translateX(-50%) scale(1.25)" }, { transform: "translateX(-50%) scale(0)" }], { duration: 450, fill: "forwards" });
+  fed.animate([{ transform: "rotateX(0)" }, { transform: "rotateX(180deg)" }], { duration: 600, delay: 350, fill: "forwards", easing: "ease-in-out" }).onfinish = () => {
+    fed.style.zIndex = 1;
+    kp.animate([{ transform: "translateY(0)" }, { transform: "translateY(-150px) scale(1.08)" }], { duration: 700, fill: "forwards", easing: "cubic-bezier(.2,.8,.3,1.1)" });
+    sz.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 500, fill: "forwards" });
+  };
+  sz.querySelector(".gomb").onclick = () => { f.remove(); festo.nyit(kep); };
+  f.onclick = e => { if (e.target === f) { f.remove(); ajandekOldal(); } };
+}
+// send one of my pictures to a friend
+async function kuldesLap(kep) {
+  let lista;
+  try { const kod = await profil(); if (!kod) return; lista = (await baratokLista()).filter(b => b.elfogadva); }
+  catch (e) { uzen("A szerver most nem érhető el"); return; }
+  const f = document.createElement("div"); f.className = "fatyol2";
+  f.innerHTML = `<div class="infolap kuldlap"><h3>Kinek küldöd?</h3>` +
+    (lista.length ? lista.map(b => `<div class="barat valaszthato" data-id="${b.masikId}"><span class="av" style="background:${avSzin(b.nev)}">${esc([...b.nev][0])}</span>${esc(b.nev)}</div>`).join("") +
+      `<textarea maxlength="300">Ezt neked készítettem ❤️</textarea><button class="gomb k-masod kuld">🎁 Elküldöm</button>`
+      : `<p class="bolt-p">Még nincs barátod. Az Ajándékok › Barátok fülön add hozzá a kódjával.</p>`) +
+    `<button class="gomb k-masod bez">Mégse</button></div>`;
+  let cel = null;
+  f.querySelectorAll(".valaszthato").forEach(d => d.onclick = () => { cel = d.dataset.id; f.querySelectorAll(".valaszthato").forEach(x => x.classList.toggle("be", x === d)); });
+  f.querySelector(".bez").onclick = () => f.remove(); f.onclick = e => { if (e.target === f) f.remove(); };
+  const kb = f.querySelector(".kuld");
+  if (kb) kb.onclick = async () => {
+    if (!cel) { uzen("Válaszd ki, kinek küldöd"); return; }
+    kb.disabled = true; kb.textContent = "Küldés…";
+    try {
+      const r = await new Promise(async (ok, hiba) => { const db = await sajatDb(); const t = db.transaction("kepek").objectStore("kepek").get(kep.id); t.onsuccess = () => ok(t.result); t.onerror = () => hiba(t.error); });
+      const adat = { ...r.adat, _vonal: r.vonal ? await b64(r.vonal) : null };
+      await SZ.kerd("ajandekok", { method: "POST", body: JSON.stringify({ kuldo: SZ.en(), cimzett: cel, cim: r.cim, uzenet: f.querySelector("textarea").value.trim(),
+        adat, regiok: await b64(r.regiok), kesz: r.kesz ? await b64(r.kesz) : null, kicsi: r.kicsi ? await b64(r.kicsi) : null }) });
+      f.remove(); hang("ajandek", .7); uzen("Elküldve! 🎁");
+    } catch (e) { kb.disabled = false; kb.textContent = "🎁 Elküldöm"; uzen("Nem sikerült elküldeni. Próbáld újra."); }
+  };
+  document.body.appendChild(f);
+}
+// red dot on the Ajándékok tile: unopened gifts + friend requests; a sound and a note when something new arrives
+async function ajandekPottyFrissit() {
+  let db = 0; try { if (!localStorage.getItem("sz_kod")) return; } catch (e) { return; }
+  try {
+    const en = SZ.en(); if (!en) return;
+    const [a, b] = await Promise.all([SZ.kerd(`ajandekok?select=id&cimzett=eq.${en}&kibontva=eq.false`), SZ.kerd(`baratsag?select=id&cel=eq.${en}&elfogadva=eq.false`)]);
+    db = a.length + b.length;
+    const p = $("#ajandekPotty"); p.hidden = db === 0; p.textContent = db;
+    let elozo = 0; try { elozo = +(localStorage.getItem("sz_latott") || 0); localStorage.setItem("sz_latott", db); } catch (e) {}
+    if (db > elozo) { hang("uzenet", .7); uzen(a.length ? "🎁 Ajándékot kaptál!" : "👋 Barátkérésed jött!"); }
+  } catch (e) {}
+}
+setInterval(() => { if (!document.hidden && $("#menu").classList.contains("lat")) ajandekPottyFrissit(); }, 60000);
+setTimeout(ajandekPottyFrissit, 1500);
 
 const pihen = () => new Promise(r => setTimeout(r, 0));
 function labSzin(r, g, b) {
@@ -699,8 +890,10 @@ function sajatRajzol(racs) {
     } catch (err) { allas.textContent = "Ezt a képet nem sikerült átalakítani."; gombok.forEach(x => x.disabled = false); }
   };
   racs.appendChild(uj);
-  for (const kep of SAJ.kepek) {
+  for (const kep of SAJ.kepek.filter(k => !k.kapott)) {   // received gifts live under Ajándékok
     const k = kartya(kep);
+    const ag = document.createElement("button"); ag.className = "kuld-gomb"; ag.textContent = "🎁 Küldés";
+    ag.onclick = e => { e.stopPropagation(); kuldesLap(kep); }; k.appendChild(ag);
     const t = document.createElement("button"); t.className = "torles"; t.textContent = "Törlés"; t.setAttribute("aria-label", kep.cim + " törlése");
     t.onclick = e => { e.stopPropagation(); if (t.dataset.k) sajatTorol(kep.id); else { t.dataset.k = 1; t.textContent = "Biztos?"; } };
     k.appendChild(t); racs.appendChild(k);
@@ -711,6 +904,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.2", "2026.11.29.", [
+    ["22:10", "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték"],
     ["21:20", "Segítségek: 💡 Segéd (1-ért bekapcsolja a kiemelést egy képen, a kép végéig; alapból nincs kiemelés) és 💣 Bomba (becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek); a Boltban vehetők, az érme melletti ▼ fül mutatja, mennyi van; tesztidőszakban mindenki kap 3 segédet és 3 bombát"],
     ["20:50", "Hangjelzések javítva: rossz mezőnél mindig a jelzőhang szól (nem fest ki helyette egy szomszéd mezőt), minden gomb koppint, a hangok már az első érintésre szólnak"],
     ["15:20", "Nyelvválasztó a főmenüben (magyar / angol), új érme a számlálóban"],
