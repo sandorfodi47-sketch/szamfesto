@@ -394,6 +394,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.1", "2026.11.28.", [
+    ["12:30", "Kifestett mezők egyszínűek, a festmény árnyalatával (nincs több vegyes szín egy mezőn belül)"],
     ["12:10", "Hangok: ecsethang festéskor, tompa hang rossz mezőre, csengés ha egy szín vagy a kép kész, koppintás a gombokon; Hangok kapcsoló"],
     ["12:00", "Apró javítások: nagyobb érmeszámláló és alsó gombok, görgethető verziótörténet, a Beállítások papírhátteret kapott, képtár-kártya javítás"],
     ["11:30", "Tesztidőszak: minden kép ingyen feloldva"],
@@ -461,7 +462,7 @@ function beallRajzol() {
 // ------------------------------------------------------------ coloring
 const festo = (() => {
   const doboz = $("#vaszonDoboz"), cv = $("#vaszon"), ctx = cv.getContext("2d");
-  let keszAdat = null, kesz, valasztott = 0, maradek, fill, fillCtx, fillImg, over, overCtx, overImg, vonalKep = null, keszKep = null;
+  let keszAdat = null, mezoFeny = null, kesz, valasztott = 0, maradek, fill, fillCtx, fillImg, over, overCtx, overImg, vonalKep = null, keszKep = null;
   let regKezd, regPix, bbox, hPix, hA, hB, hKezd, hLista;
   let skala = 1, minSk = 1, tx = 0, ty = 0, dpr = 1, rajzKell = true, fut = false;
 
@@ -503,12 +504,17 @@ const festo = (() => {
     fillImg = fillCtx.createImageData(W, H); fillImg.data.fill(255);
     K.rgb = a.pal.map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
     // paintings: load the finished painting first; a correctly painted field then reveals exactly that part of it
-    vonalKep = null; over = null; keszKep = null; keszAdat = null;
+    vonalKep = null; over = null; keszKep = null; keszAdat = null; mezoFeny = null;
     if (K.festmeny) {
       keszKep = await kepTolt(kep.url ? kep.url.kesz : `kepek/${kep.id}/kesz.jpg`);
       if (keszKep && keszKep.naturalWidth === W && keszKep.naturalHeight === H) {
         const c = document.createElement("canvas"); c.width = W; c.height = H; const cx = c.getContext("2d"); cx.drawImage(keszKep, 0, 0);
         keszAdat = cx.getImageData(0, 0, W, H).data;
+        // average brightness of the painting inside each field: painted fields keep the painting's light and brush
+        // texture, but in the field's own palette colour (no blue-and-yellow mix inside one field)
+        const ossz = new Float64Array(R + 1), db2 = new Uint32Array(R + 1);
+        for (let i = 0; i < reg.length; i++) { const q = reg[i], o = i * 4; ossz[q] += .3 * keszAdat[o] + .59 * keszAdat[o + 1] + .11 * keszAdat[o + 2]; db2[q]++; }
+        mezoFeny = new Float32Array(R + 1); for (let q = 1; q <= R; q++) mezoFeny[q] = db2[q] ? ossz[q] / db2[q] : 128;
       }
     }
     for (let r = 1; r <= R; r++) if (kesz[r]) festRegio(r, false);
@@ -529,7 +535,10 @@ const festo = (() => {
     const d = fillImg.data, W = K.W, rgb = kesz[r] ? K.rgb[K.szin[r] - 1] : null;
     for (let i = regKezd[r]; i < regKezd[r + 1]; i++) {
       const p = regPix[i], o = p * 4;
-      if (rgb && keszAdat) { d[o] = keszAdat[o]; d[o + 1] = keszAdat[o + 1]; d[o + 2] = keszAdat[o + 2]; }   // the painting itself
+      if (rgb && keszAdat) {   // palette colour, shaded by the painting's brightness at this pixel (brush texture, one colour)
+        const f = Math.pow((.3 * keszAdat[o] + .59 * keszAdat[o + 1] + .11 * keszAdat[o + 2] + 8) / (mezoFeny[r] + 8), .75);
+        d[o] = Math.min(255, rgb[0] * f); d[o + 1] = Math.min(255, rgb[1] * f); d[o + 2] = Math.min(255, rgb[2] * f);
+      }
       else if (rgb) { d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; }
       else if (kiemel) { const v = mintaSzin(p % W, (p / W) | 0); d[o] = d[o + 1] = d[o + 2] = v; }
       else { d[o] = d[o + 1] = d[o + 2] = 255; }
