@@ -339,24 +339,28 @@ function sajatRajzol(racs) {
   const uj = document.createElement("div"); uj.className = "zar";
   uj.innerHTML = `<div class="lakat">📷</div><b>Saját kép</b><p>Válassz egy fotót, és festendő kép lesz belőle. A fotó a telefonodon marad.</p>` +
     `<input type="file" accept="image/*" hidden><button class="gomb k-masod valaszt">Fotó kiválasztása</button>` +
-    `<div class="szintek" hidden></div><p class="hiba"></p>`;
-  const inp = uj.querySelector("input"), valaszt = uj.querySelector(".valaszt"), szintek = uj.querySelector(".szintek"), allas = uj.querySelector(".hiba");
-  let fajl = null;
+    `<div class="szintek" hidden></div><button class="gomb k-masod indit" hidden>Átalakítás</button><p class="hiba"></p>`;
+  const inp = uj.querySelector("input"), valaszt = uj.querySelector(".valaszt"), szintek = uj.querySelector(".szintek"),
+        indit = uj.querySelector(".indit"), allas = uj.querySelector(".hiba");
+  let fajl = null, szint = "kozepes";
   valaszt.onclick = () => inp.click();
-  inp.onchange = () => { fajl = inp.files[0]; if (!fajl) return; valaszt.textContent = "Másik fotó"; szintek.hidden = false; allas.textContent = "Milyen nehéz legyen?"; };
+  inp.onchange = () => { fajl = inp.files[0]; if (!fajl) return; valaszt.textContent = "Másik fotó"; szintek.hidden = false; indit.hidden = false; allas.textContent = "Válaszd ki, milyen nehéz legyen."; };
+  // difficulty: pick one (it stays highlighted), then "Átalakítás" starts the conversion
   for (const [k, [, , nev]] of Object.entries(SZINTEK_S)) {
-    const b = document.createElement("button"); b.className = "gomb k-masod"; b.textContent = nev;
-    b.onclick = async () => {
-      if (!fajl) return; szintek.querySelectorAll("button").forEach(x => x.disabled = true); valaszt.disabled = true;
-      try {
-        const e = await atalakit(fajl, k, s => { allas.textContent = s; });
-        const id = "s_" + Date.now().toString(36), cim = "Saját kép " + (SAJ.kepek.length + 1);
-        e.adat.cim = cim; await sajatMent({ id, cim, ido: Date.now(), ...e });
-        await sajatTolt(); kepterRajzol(); uzen("Kész! Festhető a Saját képek között.");
-      } catch (err) { allas.textContent = "Ezt a képet nem sikerült átalakítani."; szintek.querySelectorAll("button").forEach(x => x.disabled = false); valaszt.disabled = false; }
-    };
+    const b = document.createElement("button"); b.className = "valasz" + (k === szint ? " be" : ""); b.textContent = nev;
+    b.onclick = () => { szint = k; szintek.querySelectorAll(".valasz").forEach(x => x.classList.toggle("be", x === b)); };
     szintek.appendChild(b);
   }
+  indit.onclick = async () => {
+    if (!fajl) return;
+    const gombok = [valaszt, indit, ...szintek.querySelectorAll("button")]; gombok.forEach(x => x.disabled = true);
+    try {
+      const e = await atalakit(fajl, szint, t => { allas.textContent = t; });
+      const id = "s_" + Date.now().toString(36), cim = "Saját kép " + (SAJ.kepek.length + 1);
+      e.adat.cim = cim; await sajatMent({ id, cim, ido: Date.now(), ...e });
+      await sajatTolt(); kepterRajzol(); uzen("Kész! Festhető a Saját képek között.");
+    } catch (err) { allas.textContent = "Ezt a képet nem sikerült átalakítani."; gombok.forEach(x => x.disabled = false); }
+  };
   racs.appendChild(uj);
   for (const kep of SAJ.kepek) {
     const k = kartya(kep);
