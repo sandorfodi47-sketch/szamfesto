@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795897389";
+const BUILD = "1795898620";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -238,7 +238,7 @@ const beallitasok = [
 ];
 // sounds (Codex's CC0 pack): brush on a painted field, chime when the picture is done, soft tap on buttons
 // played through Web Audio: iPhone Safari ignores the volume of <audio> elements, a gain node works everywhere
-const HANG_NEVEK = ["ecset_1", "ecset_2", "ecset_3", "rossz_mezo", "szin_kesz", "kep_kesz", "gomb", "erme", "ajandek", "uzenet"];
+const HANG_NEVEK = ["ecset_1", "ecset_2", "ecset_3", "rossz_mezo", "szin_kesz", "kep_kesz", "gomb", "erme", "ajandek", "uzenet", "bomba"];
 const HANGOK = {}; let hangCtx = null;
 function hangIndit() {
   if (hangCtx) { if (hangCtx.state !== "running") hangCtx.resume().catch(() => {}); return; }
@@ -1087,7 +1087,7 @@ const festo = (() => {
         foltok.forEach(([fx, fy, fr], i) => { g.fillStyle = szn[i % szn.length]; g.globalAlpha = .85; g.beginPath(); g.arc(fx * skala + tx, fy * skala + ty, fr * skala, 0, 6.28); g.fill(); });
         fc.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1.04)", offset: .25 }, { opacity: 0, transform: "scale(1)" }],
           { duration: 650, easing: "ease-out" }).onfinish = () => fc.remove(); fc.style.transformOrigin = `${cx}px ${cy}px`; }
-      hang("kep_kesz", .5);
+      hang("bomba", .7);
       const t0 = performance.now(); let k = 0;
       (function hullam(t) {
         const meddig = Math.ceil(lista.length * Math.min(1, (t - t0) / 380)), valt = [];
