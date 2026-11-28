@@ -648,7 +648,7 @@ const festo = (() => {
       r = talalt;
     }
     kesz[r] = 1; maradek[valasztott]--; festRegio(r, false); frissitTeglalap([r]); ment(K.tid, kesz); frissitSzazalek(); palettaAllapot();
-    if (maradekOsszes() === 0) hang("kep_kesz", .8); else if (maradek[valasztott] === 0) hang("szin_kesz", .7); else hang("ecset_" + (1 + Math.floor(Math.random() * 3)), .6);
+    if (maradekOsszes() === 0) hang("kep_kesz", .8); else if (maradek[valasztott] === 0) hang("szin_kesz", .7); else hang("ecset_" + (1 + Math.floor(Math.random() * 3)), .3);
     if (maradek[valasztott] === 0) {
       if (maradekOsszes() === 0) { uzen("Gratulálok, kész a kép! 🎉"); rajzKell = true; }
       else if (B.get("autoszin", 0) === 0) { for (let c = 1; c < maradek.length; c++) if (maradek[c] > 0) { valaszt(c); break; } }
