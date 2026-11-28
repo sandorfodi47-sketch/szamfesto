@@ -55,13 +55,49 @@ function eloDb() { return new Promise((ok, hiba) => { const r = indexedDB.open("
 (async () => { try { const db = await eloDb(), st = db.transaction("kepek").objectStore("kepek");
   const kulcsok = await new Promise(ok => { const q = st.getAllKeys(); q.onsuccess = () => ok(q.result); q.onerror = () => ok([]); });
   const ertekek = await new Promise(ok => { const q = st.getAll(); q.onsuccess = () => ok(q.result); q.onerror = () => ok([]); });
-  kulcsok.forEach((k, i) => { ELO[k] = URL.createObjectURL(ertekek[i]); });
-  if ($("#kepter").classList.contains("lat")) kepterRajzol(); } catch (e) {} })();
+  kulcsok.forEach((k, i) => { ELO[k] = URL.createObjectURL(ertekek[i]); }); } catch (e) {}
+  eloBetoltve = true;
+  if ($("#kepter").classList.contains("lat")) kepterRajzol();
+  if ($("#sajat").classList.contains("lat")) sajatOldal(); })();
 async function eloMent(tid, blob) {
   if (ELO[tid]) URL.revokeObjectURL(ELO[tid]); ELO[tid] = URL.createObjectURL(blob);
   try { const db = await eloDb(); db.transaction("kepek", "readwrite").objectStore("kepek").put(blob, tid); } catch (e) {}
   if ($("#kepter").classList.contains("lat")) kepterRajzol();   // the preview is ready a moment after leaving the painter
   if ($("#sajat").classList.contains("lat")) sajatOldal();
+}
+// pictures with progress but no saved preview yet (painted before previews existed, or on first open of the
+// gallery): build the preview in the background from the saved progress, one picture at a time
+let eloBetoltve = false, eloFut = false; const eloSor = [], eloProbalt = new Set();
+function eloPotol(kep) {
+  const tid = tarolo(kep); if (!eloBetoltve || ELO[tid] || eloProbalt.has(tid)) return;
+  eloProbalt.add(tid); eloSor.push(kep); if (!eloFut) eloKovetkezo();
+}
+async function eloKovetkezo() { eloFut = true; while (eloSor.length) { try { await eloKeszit(eloSor.shift()); } catch (e) {} } eloFut = false; }
+async function eloKeszit(kep) {
+  const gz = async b => new Uint16Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  let a, reg;
+  if (kep.mem) { a = kep.mem.adat; reg = await gz(kep.mem.regiok); }
+  else { a = await (await fetch(`kepek/${kep.id}/adat.json`)).json(); reg = await gz(await (await fetch(`kepek/${kep.id}/regiok.bin`)).arrayBuffer()); }
+  const W = a.w, H = a.h, R = a.regiok.length, tid = tarolo(kep), kesz = haladas(tid, R), elo = new Uint8Array(R + 1);
+  for (const e of (a.elo || [])) elo[e] = 1;
+  let ka = null;
+  if (a.festmeny) {
+    const i = await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = kep.url ? kep.url.kesz : `kepek/${kep.id}/kesz.jpg`; });
+    if (i && i.naturalWidth === W && i.naturalHeight === H) { const c = document.createElement("canvas"); c.width = W; c.height = H; const cx = c.getContext("2d"); cx.drawImage(i, 0, 0); ka = cx.getImageData(0, 0, W, H).data; }
+  }
+  const pal = a.pal.map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+  const w = W >> 2, h = H >> 2, c = document.createElement("canvas"); c.width = w; c.height = h;
+  const cx = c.getContext("2d"), img = cx.createImageData(w, h), d = img.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {   // same look as the preview saved when leaving the painter
+    const p = (y * 4 + 2) * W + x * 4 + 2, r = reg[p], o = (y * w + x) * 4;
+    if (r && kesz[r] && !elo[r]) {
+      if (ka) { d[o] = ka[p * 4]; d[o + 1] = ka[p * 4 + 1]; d[o + 2] = ka[p * 4 + 2]; }
+      else { const q = pal[a.regiok[r - 1][0] - 1]; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; }
+    } else { d[o] = d[o + 1] = d[o + 2] = 255; }
+    d[o + 3] = 255;
+  }
+  cx.putImageData(img, 0, 0);
+  await new Promise(ok => c.toBlob(b => { if (b) eloMent(tid, b); ok(); }, "image/jpeg", .85));
 }
 const szazalekOf = id => { try { return +(localStorage.getItem("kep_" + id + "_p") || 0); } catch (e) { return 0; } };
 
@@ -115,6 +151,7 @@ function kartya(kep) {
     const p = szazalekOf(tarolo(kep)), d = document.createElement("div"); d.className = "kartya";
     // bottom-left: finished colour picture; bottom-right: info sheet (own picture and data on every card)
     const elo = p > 0 && ELO[tarolo(kep)];   // real progress: painted fields in colour, the rest white
+    if (p > 0 && !elo) eloPotol(kep);
     d.innerHTML = `<div class="k"><img src="${elo || (kep.url ? kep.url.kicsi : `kepek/${kep.id}/kicsi.jpg`)}" loading="lazy"><div class="feher" style="opacity:${elo ? 0 : p > 0 ? (1 - p) * .92 : 1}"></div>` +
       `<img src="${kep.url ? kep.url.vonal : `kepek/${kep.id}/kicsi_vonal.png`}" loading="lazy" onerror="this.remove()"></div>` +
       `<div class="also"><button class="kisgomb kep${kep.festmeny ? "" : " ures"}" data-m="kep" aria-label="Kész kép megnézése"></button>` +
