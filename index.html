@@ -116,6 +116,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .csempe b{font-size:18px}
 .csempe:active{transform:translateY(2px);box-shadow:0 1px 0 #d9bf94}
 .menu-beall{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));background:none;border:0;font:inherit;font-weight:700;color:var(--muted);padding:10px 16px}
+/* version history button (menu, bottom right) and table */
+.verzio-gomb{background:none;border:0;font:inherit;font-size:13px;color:var(--muted);text-shadow:none;padding:8px}
+.verzio-gomb b{color:var(--teal)}
+.vtabla{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
+.vtabla th{text-align:left;color:var(--teal);font-size:12px;border-bottom:2px solid var(--line);padding:6px 4px}
+.vtabla td{vertical-align:top;border-bottom:1px solid var(--line);padding:7px 4px}
+.vtabla td:nth-child(1),.vtabla td:nth-child(2){white-space:nowrap;font-size:12px;padding:8px 6px 8px 0}
+.vtabla td:nth-child(1){font-weight:800;color:var(--teal)}
+.vtabla td:nth-child(2){color:var(--muted)}
+.vgorgo{max-height:55vh;overflow-y:auto;overflow-x:hidden;padding-right:8px;scrollbar-width:thin}
 /* shop */
 .erme-szaml{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:2px solid #d9bf94;border-radius:14px;padding:2px 10px 2px 3px;font-size:16px;color:var(--ink)}
 .erme-szaml img{width:26px;height:26px}
@@ -149,7 +159,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 <!-- loading -->
 <section id="betolto" class="kepernyo lat"><div class="hatter"></div><div class="logo" role="img" aria-label="Színekre bontva, avagy a számok története"></div>
   <div class="kozep"><div class="sav"><i id="savCsik"></i></div><div id="savSzoveg" style="text-align:center;font-weight:800">Betöltés…</div></div>
-  <div class="verzio">v1.0</div></section>
+  <div class="verzio verzioSzam">v1.6</div></section>
 <!-- menu -->
 <section id="menu" class="kepernyo"><div class="papir"></div><div class="logo" role="img" aria-label="Színekre bontva, avagy a számok története"></div>
   <span class="erme-szaml menu-erme"><img src="gui/bolt/erme.png" alt="Festékérme"><b class="ermeSzam">0</b></span>
@@ -160,7 +170,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
     <button class="csempe" data-ugras="bolt"><img src="gui/menu/bolt.png" alt=""><b>Bolt</b></button>
   </div>
   <button class="menu-beall" data-ugras="beall">⚙ Beállítások</button>
-  <div class="verzio">v1.0</div></section>
+  <button class="verzio verzio-gomb" id="verzioGomb">Verziótörténet · <b class="verzioSzam">v1.6</b></button></section>
 <!-- library -->
 <section id="kepter" class="kepernyo">
   <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Képtár</h2><span></span></div>
@@ -191,6 +201,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Beállítások</h2><span></span></div>
   <div class="lista" id="beallLista"></div></section>
 <div class="uzenet" id="uzenet"></div>
-<script src="jatek.js?v=1795860330"></script>
+<script src="jatek.js?v=1795860713"></script>
 </body>
 </html>

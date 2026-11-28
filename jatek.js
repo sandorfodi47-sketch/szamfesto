@@ -382,6 +382,26 @@ function sajatRajzol(racs) {
   }
 }
 
+// ------------------------------------------------------------ version history (newest first; add a line on every release)
+const VERZIOK = [
+  ["v1.6", "2026.11.28.", "Új főmenü 4 festett képpel, Bolt (még fizetés nélkül), verziótörténet"],
+  ["v1.5", "2026.11.28.", "Saját képek: fotóból festendő kép a telefonon, külön oldalon"],
+  ["v1.4", "2026.11.28.", "Meglepetés fül jelszóval; festés közben az eredeti festmény bukkan elő; a kártyákon a valódi haladás látszik"],
+  ["v1.3", "2026.11.28.", "Olvashatóbb számok, kifesthetetlen apró mezők eltávolítva, kép- és info gomb a kártyákon"],
+  ["v1.2", "2026.11.28.", "Új név: Színekre bontva, avagy a számok története; új, festett kinézet"],
+  ["v1.1", "2026.11.27.", "A 100-as festett gyűjtemény képei, javított arcok és szemek"],
+  ["v1.0", "2026.11.27.", "Az első webes változat"],
+];
+document.querySelectorAll(".verzioSzam").forEach(e => { e.textContent = VERZIOK[0][0]; });
+$("#verzioGomb").onclick = () => {
+  const f = document.createElement("div"); f.className = "fatyol2";
+  f.innerHTML = `<div class="infolap"><h3>Verziótörténet</h3><div class="vgorgo"><table class="vtabla"><tr><th>Verzió</th><th>Dátum</th><th>Változás</th></tr>` +
+    VERZIOK.map(([v, d, m]) => `<tr><td>${v}</td><td>${d}</td><td>${m}</td></tr>`).join("") +
+    `</table></div><button class="gomb k-masod">Bezárás</button></div>`;
+  f.onclick = e => { if (e.target === f || e.target.closest(".gomb")) f.remove(); };
+  document.body.appendChild(f);
+};
+
 // ------------------------------------------------------------ main menu tiles
 $("#menuSajat").onclick = () => mutat("sajat");
 function sajatOldal() { const r = $("#sajatRacs"); r.innerHTML = ""; sajatRajzol(r); }
