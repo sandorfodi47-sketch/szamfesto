@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795875194";
+const BUILD = "1795875465";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -14,6 +14,7 @@ fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text
 // version history) is swapped from this table by a watcher. Picture titles stay in their original language.
 const NYELV = (() => { try { return localStorage.getItem("nyelv") === "en" ? "en" : "hu"; } catch (e) { return "hu"; } })();
 const EN = {
+  "Nyelvválasztó a főmenüben (magyar / angol), új érme a számlálóban": "Language selector in the main menu (Hungarian / English), new coin in the counter",
   "Színekre bontva, avagy a számok története": "Colours Unfolded, or the Story of Numbers",
   "Színekre bontva": "Colours Unfolded",
   "Képtár": "Gallery", "Saját képek": "My pictures", "Ajándékok": "Gifts", "Bolt": "Shop",
@@ -550,6 +551,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.2", "2026.11.29.", [
+    ["14:50", "Nyelvválasztó a főmenüben (magyar / angol), új érme a számlálóban"],
     ["14:20", "Minden telefonra és tabletre igazított képernyők (iPhone, iPad, Samsung, Pixel és a többi): a menü, a Képtár, a Bolt és a Beállítások minden kijelzőn rendesen elfér; tableten 3 oszlopos Képtár"],
   ]],
   ["v1.1", "2026.11.28.", [
