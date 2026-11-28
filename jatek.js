@@ -20,7 +20,8 @@ const beallitasok = [
 const HANGOK = {}; ["ecset_1", "ecset_2", "ecset_3", "rossz_mezo", "szin_kesz", "kep_kesz", "gomb", "erme", "ajandek"].forEach(n => { const a = new Audio(`hangok/${n}.wav?v=5`); a.preload = "auto"; HANGOK[n] = a; });
 function hang(n, hangero = .7) {
   if (B.get("hang", 0) !== 0 || !HANGOK[n]) return;
-  try { const a = HANGOK[n].cloneNode(); a.volume = hangero; a.play().catch(() => {}); } catch (e) {}
+  try { const a = HANGOK[n].cloneNode(); const kat = n.startsWith("ecset") ? "h_ecset" : n === "gomb" ? "h_gomb" : "h_jelzes";
+    a.volume = Math.min(1, hangero * B.get("hangero", 70) / 70 * B.get(kat, 100) / 100); a.play().catch(() => {}); } catch (e) {}   // 70 % = the original level
 }
 const szamKuszob = () => [20, 15, 11][B.get("szammeret", 1)];   // a number shows only once it is comfortably readable
 const szamSzorzo = () => [.85, 1, 1.25][B.get("szammeret", 1)];
@@ -395,7 +396,7 @@ function sajatRajzol(racs) {
 const VERZIOK = [
   ["v1.1", "2026.11.28.", [
     ["12:30", "Kifestett mezők egyszínűek, a festmény árnyalatával (nincs több vegyes szín egy mezőn belül)"],
-    ["12:10", "Hangok: ecsethang festéskor, tompa hang rossz mezőre, csengés ha egy szín vagy a kép kész, koppintás a gombokon; Hangok kapcsoló"],
+    ["12:10", "Hangok: ecsethang festéskor, tompa hang rossz mezőre, csengés ha egy szín vagy a kép kész, koppintás a gombokon; Hangok kapcsoló, külön hangerő-csúszkák (fő, ecset, jelzőhangok, gombok)"],
     ["12:00", "Apró javítások: nagyobb érmeszámláló és alsó gombok, görgethető verziótörténet, a Beállítások papírhátteret kapott, képtár-kártya javítás"],
     ["11:30", "Tesztidőszak: minden kép ingyen feloldva"],
     ["11:10", "Saját képek külön oldalon, verziótörténet a főmenüben"],
@@ -453,6 +454,16 @@ function beallRajzol() {
       b.onclick = () => { B.set(k, i); beallRajzol(); }; s.lastChild.appendChild(b); });
     l.appendChild(s);
   }
+  // volume sliders: main volume + one per sound group (each plays a sample when released)
+  [["Fő hangerő", "hangero", 70, "ecset_1"], ["Ecsethang", "h_ecset", 100, "ecset_1"],
+   ["Jelzőhangok (rossz mező, kész szín, kész kép)", "h_jelzes", 100, "szin_kesz"], ["Gombok hangja", "h_gomb", 100, "gomb"]].forEach(([cim, k, alap, minta]) => {
+    const s = document.createElement("div"); s.className = "sor";
+    s.innerHTML = `<b>${cim}: <span>${B.get(k, alap)}%</span></b><input type="range" class="hangero" min="0" max="100" step="5" value="${B.get(k, alap)}">`;
+    const r = s.querySelector("input");
+    r.oninput = () => { B.set(k, +r.value); s.querySelector("span").textContent = r.value + "%"; };
+    r.onchange = () => hang(minta, minta === "gomb" ? .5 : minta.startsWith("ecset") ? .3 : .7);
+    l.appendChild(s);
+  });
   const t = document.createElement("button"); t.className = "gomb torol"; t.textContent = "Haladás törlése (minden kép)";
   t.onclick = () => { if (t.dataset.k) { for (const x of katalogus) { localStorage.removeItem("kep_" + tarolo(x)); localStorage.removeItem("kep_" + tarolo(x) + "_p"); } t.textContent = "Törölve ✓"; }
     else { t.dataset.k = 1; t.textContent = "Biztosan? Koppints újra"; } };
