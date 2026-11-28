@@ -455,7 +455,7 @@ function beallRajzol() {
     l.appendChild(s);
   }
   // volume sliders: main volume + one per sound group (each plays a sample when released)
-  [["Fő hangerő", "hangero", 70, "ajandek"], ["Ecsethang", "h_ecset", 100, "ecset_1"],
+  [["Fő hangerő", "hangero", 70, "kep_kesz"], ["Ecsethang", "h_ecset", 100, "ecset_1"],
    ["Jelzőhangok (rossz mező, kész szín, kész kép)", "h_jelzes", 100, "szin_kesz"], ["Gombok hangja", "h_gomb", 100, "gomb"]].forEach(([cim, k, alap, minta]) => {
     const s = document.createElement("div"); s.className = "sor";
     s.innerHTML = `<b>${cim}: <span>${B.get(k, alap)}%</span></b><input type="range" class="hangero" min="0" max="100" step="5" value="${B.get(k, alap)}">`;
