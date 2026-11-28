@@ -384,6 +384,24 @@ function sajatRajzol(racs) {
   }
 }
 
+// ------------------------------------------------------------ main menu tiles
+$("#menuSajat").onclick = () => { aktKat = SAJAT; mutat("kepter"); };
+
+// ------------------------------------------------------------ shop (prototype: nothing is charged yet)
+document.addEventListener("click", e => { if (e.target.closest(".hamarosan")) uzen("Hamarosan! A fizetés még nincs bekötve."); });
+$("#boltInfo").onclick = () => {
+  const f = document.createElement("div"); f.className = "fatyol2";
+  f.innerHTML = `<div class="infolap"><h3>Információ</h3>` +
+    `<div class="s"><span>Mire jó a festékérme?</span></div><p class="bolt-p">Zárolt képek feloldására a Képtárban.</p>` +
+    `<div class="s"><span>Mennyibe kerül egy kép?</span></div><p class="bolt-p">Könnyű 5 · Közepes 10 · Nehéz 15 érme</p>` +
+    `<div class="s"><span>Lejár?</span></div><p class="bolt-p">Soha, a megvett érme a tiéd marad.</p>` +
+    `<div class="s"><span>Hogyan fizetek?</span></div><p class="bolt-p">Egyszeri vásárlás, nincs előfizetés. Telefonon App Store / Google Play, weben biztonságos kártyás fizetés.</p>` +
+    `<div class="s"><span>Prémium (299 Ft/hó)</span></div><p class="bolt-p">Minden kép érmék nélkül is elérhető.</p>` +
+    `<button class="gomb k-masod">Bezárás</button></div>`;
+  f.onclick = e => { if (e.target === f || e.target.closest(".gomb")) f.remove(); };
+  document.body.appendChild(f);
+};
+
 // ------------------------------------------------------------ settings screen
 function beallRajzol() {
   const l = $("#beallLista"); l.innerHTML = "";
