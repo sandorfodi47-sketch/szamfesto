@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795904509";
+const BUILD = "1795904762";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -14,7 +14,7 @@ fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text
 // version history) is swapped from this table by a watcher. Picture titles stay in their original language.
 const NYELV = (() => { try { return localStorage.getItem("nyelv") === "en" ? "en" : "hu"; } catch (e) { return "hu"; } })();
 const EN = {
-  "Szebb Saját képek: a feltöltött fotóból előbb festmény lesz (simított bőr, ég és háttér, éles szemek, száj és körvonalak), csak utána kap számokat; az arcokat arcfelismerő keresi meg, és rajtuk a szem, a szemöldök, az orr és a száj kicsi arcon is külön mező marad; minden más a régi, bevált módon készül": "Nicer My pictures: an uploaded photo first becomes a painting (smooth skin, sky and background; sharp eyes, mouth and outlines), and only then gets numbers; a face finder locates faces, where eyes, brows, nose and mouth stay separate fields even on small faces; everything else is made the old, proven way",
+  "Szebb Saját képek: a feltöltött fotóból előbb festmény lesz (simított bőr, ég és háttér, éles szemek, száj és körvonalak), csak utána kap számokat; az arcokat arcfelismerő keresi meg, és rajtuk a szem, a szemöldök, az orr és a száj kicsi arcon is külön mező marad; az embereken és állatokon (kéz, ujjak, mancs, állatarc) is több részlet marad; minden más a régi, bevált módon készül": "Nicer My pictures: an uploaded photo first becomes a painting (smooth skin, sky and background; sharp eyes, mouth and outlines), and only then gets numbers; a face finder locates faces, where eyes, brows, nose and mouth stay separate fields even on small faces; people and animals (hands, fingers, paws, animal faces) keep more detail too; everything else is made the old, proven way",
   "Apró javítások: a bombának saját hangja van (fanfár nélkül), a barátok és az ajándékok maguktól frissülnek, és szól, ha elfogadták a barátkérésed, a Boltban is van ▼ fül az érme mellett, a Képtár fülei széles képernyőn nem lógnak ki, ugyanaz a hang nem szól egyszerre többször": "Small fixes: the bomb has its own sound (no fanfare), friends and gifts refresh by themselves and tell you when a friend request is accepted, the ▼ next to the coins is in the Shop too, gallery tabs no longer run off wide screens, the same sound never plays many times at once",
   "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték, a kapott ajándékok törölhetők; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)": "Gifts and friends: nickname and friend code, add friends by code, send your own pictures as gifts (“I made this for you ❤️”), a red dot and an envelope to unwrap for the recipient, received gifts can be deleted; on photo pictures painted fields are clean, single colours (the photo no longer shows through)",
   "Kapott ajándékok": "Received gifts", "Barátok": "Friends", "🎁 Küldés": "🎁 Send", "Kinek küldöd?": "Who is it for?", "Ezt neked készítettem ❤️": "I made this for you ❤️",
@@ -803,6 +803,18 @@ async function arcokKeres(vaszon) {
     return talalat.map(d => d.box);
   } catch (e) { return null; }
 }
+// object finder (COCO-SSD, uses the face finder's TensorFlow): people and animals; returns boxes, or null if unavailable
+const ELOLENYEK = new Set(["person", "cat", "dog", "bird", "horse", "sheep", "cow", "bear", "teddy bear", "elephant", "zebra", "giraffe"]);
+async function targyKeres(vaszon) {
+  try {
+    if (!window.faceapi) return null;
+    if (!window.tf) window.tf = faceapi.tf;
+    if (!window.cocoSsd) await new Promise((ok, hiba) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"; s.onload = ok; s.onerror = hiba; document.head.appendChild(s); });
+    if (!targyKeres.modell) targyKeres.modell = await cocoSsd.load({ base: "lite_mobilenet_v2" });
+    const t = await targyKeres.modell.detect(vaszon, 10, .35);
+    return t.filter(d => ELOLENYEK.has(d.class)).map(d => ({ x: d.bbox[0], y: d.bbox[1], width: d.bbox[2], height: d.bbox[3] }));
+  } catch (e) { return null; }
+}
 async function atalakit(fajl, szint, jelez) {
   const [K_SZ, MAXM] = SZINTEK_S[szint];
   const bm = await createImageBitmap(fajl);
@@ -811,6 +823,9 @@ async function atalakit(fajl, szint, jelez) {
   const cv = document.createElement("canvas"); cv.width = SW; cv.height = SH; const cx = cv.getContext("2d");
   cx.drawImage(bm, sx, sy, sw, sh, 0, 0, SW, SH); const eles = cx.getImageData(0, 0, SW, SH).data;   // sharp copy for faces
   jelez("Arcok keresése…"); const arcDobozok = await arcokKeres(cv);   // real face finder (like a phone camera); null = not available
+  const targyDobozok = await targyKeres(cv) || [];   // people and animals: hands, paws, animal faces get more detail
+  const targy = new Uint8Array(N);
+  for (const b of targyDobozok) for (let y = Math.max(0, b.y | 0); y <= Math.min(SH - 1, b.y + b.height | 0); y++) for (let x = Math.max(0, b.x | 0); x <= Math.min(SW - 1, b.x + b.width | 0); x++) targy[y * SW + x] = 1;
   cx.filter = "blur(1.2px)"; cx.drawImage(bm, sx, sy, sw, sh, 0, 0, SW, SH); cx.filter = "none";   // soft, painterly base
   const px = cx.getImageData(0, 0, SW, SH).data, N = SW * SH;
   // FACE RULE (Sanyi): everything as before, only faces get much more detail. Compact, face-sized skin-coloured blobs
@@ -877,13 +892,13 @@ async function atalakit(fajl, szint, jelez) {
   let n = szulo.length - 1;
   for (let i = 0; i < N; i++) lb[i] = gy(lb[i]);
   // merge tiny fields; raise the minimum until the field count fits the difficulty
-  let arcMezo = null; const mezoKl = new Int32Array(n + 1); for (let i = 0; i < N; i++) mezoKl[lb[i]] = cl[i];
+  let arcMezo = null, targyMezo = null; const mezoKl = new Int32Array(n + 1); for (let i = 0; i < N; i++) mezoKl[lb[i]] = cl[i];
   for (const MIN of [60, 90, 130, 180, 250, 350, 500, 700, 1000]) {
     for (let kor = 0; kor < 12; kor++) {
       const cnt = new Int32Array(n + 1); for (let i = 0; i < N; i++) cnt[lb[i]]++;
       const hatar = new Map();
-      if (!arcMezo) { arcMezo = new Uint8Array(n + 1); for (let i = 0; i < N; i++) if (arc[i]) arcMezo[lb[i]] = 1; }
-      const minOf = a => arcMezo[a] ? Math.max(8, MIN * .1) : MIN;
+      if (!arcMezo) { arcMezo = new Uint8Array(n + 1); targyMezo = new Uint8Array(n + 1); for (let i = 0; i < N; i++) { if (arc[i]) arcMezo[lb[i]] = 1; if (targy[i]) targyMezo[lb[i]] = 1; } }
+      const minOf = a => arcMezo[a] ? Math.max(8, MIN * .1) : targyMezo[a] ? Math.max(14, MIN * .3) : MIN;   // faces most, people and animals more, background as before
       const add = (a, b) => { if (cnt[a] > 0 && cnt[a] < minOf(a)) { const k = a * 4194304 + b; hatar.set(k, (hatar.get(k) || 0) + 1); } };
       for (let i = 0; i < N; i++) { const a = lb[i];
         if (i % SW < SW - 1) { const b = lb[i + 1]; if (a !== b) { add(a, b); add(b, a); } }
@@ -894,6 +909,7 @@ async function atalakit(fajl, szint, jelez) {
         if (!l || d > l[1] || (d === l[1] && cnt[b] > cnt[l[0]])) legjobb.set(a, [b, d]); }
       const cel2 = new Int32Array(n + 1); for (let i = 0; i <= n; i++) cel2[i] = i;
       for (const [a, [b]] of [...legjobb].sort((p, q) => cnt[p[0]] - cnt[q[0]])) { if (cnt[b] < minOf(b) && cnt[b] <= cnt[a]) continue;
+        if (targyMezo[a] && !arcMezo[a] && cnt[a] >= 12 && Math.hypot(kp[mezoKl[a] * 3] - kp[mezoKl[b] * 3], kp[mezoKl[a] * 3 + 1] - kp[mezoKl[b] * 3 + 1], kp[mezoKl[a] * 3 + 2] - kp[mezoKl[b] * 3 + 2]) > 20) continue;   // fingers, paws, whiskers, animal eyes: keep
         if (arcMezo[a] && cnt[a] >= 6 && Math.hypot(kp[mezoKl[a] * 3] - kp[mezoKl[b] * 3], kp[mezoKl[a] * 3 + 1] - kp[mezoKl[b] * 3 + 1], kp[mezoKl[a] * 3 + 2] - kp[mezoKl[b] * 3 + 2]) > 14) continue;   // eye, pupil, brow, mouth: keep
         cel2[a] = b; }
       for (let r = 0; r < 4; r++) for (let i = 0; i <= n; i++) cel2[i] = cel2[cel2[i]];
@@ -977,7 +993,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.2", "2026.11.29.", [
-    ["22:50", "Szebb Saját képek: a feltöltött fotóból előbb festmény lesz (simított bőr, ég és háttér, éles szemek, száj és körvonalak), csak utána kap számokat; az arcokat arcfelismerő keresi meg, és rajtuk a szem, a szemöldök, az orr és a száj kicsi arcon is külön mező marad; minden más a régi, bevált módon készül"],
+    ["22:50", "Szebb Saját képek: a feltöltött fotóból előbb festmény lesz (simított bőr, ég és háttér, éles szemek, száj és körvonalak), csak utána kap számokat; az arcokat arcfelismerő keresi meg, és rajtuk a szem, a szemöldök, az orr és a száj kicsi arcon is külön mező marad; az embereken és állatokon (kéz, ujjak, mancs, állatarc) is több részlet marad; minden más a régi, bevált módon készül"],
     ["22:20", "Apró javítások: a bombának saját hangja van (fanfár nélkül), a barátok és az ajándékok maguktól frissülnek, és szól, ha elfogadták a barátkérésed, a Boltban is van ▼ fül az érme mellett, a Képtár fülei széles képernyőn nem lógnak ki, ugyanaz a hang nem szól egyszerre többször"],
     ["22:10", "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték, a kapott ajándékok törölhetők; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)"],
     ["21:20", "Segítségek: 💡 Segéd (1-ért bekapcsolja a kiemelést egy képen, a kép végéig; alapból nincs kiemelés) és 💣 Bomba (becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek); a Boltban vehetők, az érme melletti ▼ fül mutatja, mennyi van; tesztidőszakban mindenki kap 3 segédet és 3 bombát"],
