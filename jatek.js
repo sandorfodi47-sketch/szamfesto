@@ -157,12 +157,14 @@ function meglepetesRajzol(racs) {
   if (!MEG.kulcs) {
     const l = document.createElement("div"); l.className = "zar";
     l.innerHTML = `<div class="lakat">🔒</div><b>Meglepetés</b><p>Csak nektek. Írjátok be a közös jelszót.</p>` +
-      `<input type="password" autocomplete="off" placeholder="Jelszó"><p class="hiba"></p><button class="gomb k-masod">Megnyitás</button>`;
+      `<input type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Jelszó"><p class="hiba"></p><button class="gomb k-masod">Megnyitás</button>`;
     const inp = l.querySelector("input"), gomb = l.querySelector("button"), hiba = l.querySelector(".hiba");
     const probal = async () => {
-      if (!inp.value) { hiba.textContent = "Írd be a jelszót."; return; }
+      const jelszo = inp.value.trim();   // phone keyboards often add a space at the end
+      if (!jelszo) { hiba.textContent = "Írd be a jelszót."; return; }
+      if (!window.crypto || !crypto.subtle) { hiba.textContent = "Itt nem nyitható meg. Használd a nyilvános (https) linket."; return; }
       gomb.textContent = "Nyitás…"; gomb.disabled = true;
-      try { await megNyit(inp.value); kepterRajzol(); }
+      try { await megNyit(jelszo); kepterRajzol(); }
       catch (e) { hiba.textContent = "Ez nem a jó jelszó."; gomb.textContent = "Megnyitás"; gomb.disabled = false; inp.select(); }
     };
     gomb.onclick = probal; inp.onkeydown = e => { if (e.key === "Enter") probal(); };
