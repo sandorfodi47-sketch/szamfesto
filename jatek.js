@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795900982";
+const BUILD = "1795901066";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -316,6 +316,13 @@ document.querySelectorAll(".segitseg").forEach(b => b.onclick = () => {
   KESZLET.add("erme", -ar); KESZLET.add(f, db); hang("erme", .7); uzen(f === "seged" ? `+${db} segéd 💡` : `+${db} bomba 💣`);
 });
 setTimeout(keszletFrissit);   // after the inventory below is defined
+// tab rows: drag sideways with the mouse too (fingers can already swipe)
+document.querySelectorAll(".fulek").forEach(sor => {
+  let le = null;
+  sor.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") le = { x: e.clientX, s: sor.scrollLeft, mozgott: false }; });
+  addEventListener("pointermove", e => { if (!le) return; const d = e.clientX - le.x; if (Math.abs(d) > 4) le.mozgott = true; sor.scrollLeft = le.s - d; });
+  addEventListener("pointerup", () => { if (le && le.mozgott) sor.addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); }, { capture: true, once: true }); le = null; });
+});
 document.querySelectorAll(".nyelv button").forEach(b => { b.classList.toggle("be", b.dataset.ny === NYELV); b.onclick = () => { if (b.dataset.ny !== NYELV) nyelvValt(b.dataset.ny); }; });
 document.addEventListener("click", e => { if (e.target.closest(".csempe, .also-gomb, .vissza, .csomag, .premium, .kisgomb, .tip, .ful, .gomb, .kartya, #paletta .kor, .nyelv button, #beall .sor button, .fatyol2 button")) hang("gomb", .5); });
 // ---- inventory: paint coins, helpers (💡) and bombs (💣), kept on the device for now (the server comes later)
