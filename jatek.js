@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795903629";
+const BUILD = "1795904176";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -16,7 +16,7 @@ const NYELV = (() => { try { return localStorage.getItem("nyelv") === "en" ? "en
 const EN = {
   "Szebb Saját képek: a feltöltött fotóból előbb festmény lesz (simított bőr, ég és háttér, éles szemek, száj és körvonalak), csak utána kap számokat; kevesebb fölösleges folt; az arcok külön szabályt kapnak: a szem, a szemöldök, az orr és a száj kicsi arcon is külön mező marad": "Nicer My pictures: an uploaded photo first becomes a painting (smooth skin, sky and background; sharp eyes, mouth and outlines), and only then gets numbers; fewer pointless specks; faces get their own rule: eyes, brows, nose and mouth stay separate fields even on small faces",
   "Apró javítások: a bombának saját hangja van (fanfár nélkül), a barátok és az ajándékok maguktól frissülnek, és szól, ha elfogadták a barátkérésed, a Boltban is van ▼ fül az érme mellett, a Képtár fülei széles képernyőn nem lógnak ki, ugyanaz a hang nem szól egyszerre többször": "Small fixes: the bomb has its own sound (no fanfare), friends and gifts refresh by themselves and tell you when a friend request is accepted, the ▼ next to the coins is in the Shop too, gallery tabs no longer run off wide screens, the same sound never plays many times at once",
-  "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)": "Gifts and friends: nickname and friend code, add friends by code, send your own pictures as gifts (“I made this for you ❤️”), a red dot and an envelope to unwrap for the recipient; on photo pictures painted fields are clean, single colours (the photo no longer shows through)",
+  "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték, a kapott ajándékok törölhetők; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)": "Gifts and friends: nickname and friend code, add friends by code, send your own pictures as gifts (“I made this for you ❤️”), a red dot and an envelope to unwrap for the recipient, received gifts can be deleted; on photo pictures painted fields are clean, single colours (the photo no longer shows through)",
   "Kapott ajándékok": "Received gifts", "Barátok": "Friends", "🎁 Küldés": "🎁 Send", "Kinek küldöd?": "Who is it for?", "Ezt neked készítettem ❤️": "I made this for you ❤️",
   "🎁 Elküldöm": "🎁 Send it", "Mégse": "Cancel", "Küldés…": "Sending…", "Elküldve! 🎁": "Sent! 🎁", "Nem sikerült elküldeni. Próbáld újra.": "Couldn't send it. Please try again.",
   "Válaszd ki, kinek küldöd": "Choose who it's for", "A barátkódod – add meg a barátodnak": "Your friend code – give it to your friend",
@@ -683,10 +683,16 @@ async function kapottRajzol(l) {
   const helyi = new Map(SAJ.kepek.filter(k => k.kapott).map(k => [k.ajId, k]));
   for (const a of lista) {
     const kep = helyi.get(a.id);
-    if (kep && a.kibontva) { const k = kartya(kep); const s = document.createElement("p"); s.className = "all"; s.textContent = "🎁 " + (a.k?.becenev || ""); k.querySelector(".also div")?.appendChild(s); racs.appendChild(k); continue; }
+    const torlo = (hova, stilus) => { const t = document.createElement("button"); t.className = "torles"; t.textContent = "Törlés"; if (stilus) t.style.cssText = stilus;
+      t.onclick = async e => { e.stopPropagation(); if (!t.dataset.k) { t.dataset.k = 1; t.textContent = "Biztos?"; return; }
+        try { await SZ.kerd("ajandekok?id=eq." + a.id, { method: "DELETE" }); } catch (e2) {}
+        if (kep) await sajatTorol(kep.id); uzen("Törölve ✓"); ajandekOldal(); };
+      hova.appendChild(t); };
+    if (kep && a.kibontva) { const k = kartya(kep); const s = document.createElement("p"); s.className = "all"; s.textContent = "🎁 " + (a.k?.becenev || ""); k.querySelector(".also div")?.appendChild(s); torlo(k); racs.appendChild(k); continue; }
     const b = document.createElement("button"); b.className = "boritekk";
     b.innerHTML = `<span class="bi">✉️</span><span><b>${esc(a.k?.becenev || "Valaki")} ajándékot küldött</b><small>${a.kibontva ? "Koppints a letöltéshez" : "Koppints a kibontáshoz"}</small></span>`;
-    b.onclick = () => kibont(a, !a.kibontva);
+    b.onclick = () => kibont(a, !a.kibontva); b.style.position = "relative";
+    torlo(b, "top:50%;transform:translateY(-50%);right:10px");
     l.appendChild(b);
   }
   if (racs.children.length) l.appendChild(racs);
@@ -1039,7 +1045,7 @@ const VERZIOK = [
   ["v1.2", "2026.11.29.", [
     ["22:50", "Szebb Saját képek: a feltöltött fotóból előbb festmény lesz (simított bőr, ég és háttér, éles szemek, száj és körvonalak), csak utána kap számokat; kevesebb fölösleges folt; az arcok külön szabályt kapnak: a szem, a szemöldök, az orr és a száj kicsi arcon is külön mező marad"],
     ["22:20", "Apró javítások: a bombának saját hangja van (fanfár nélkül), a barátok és az ajándékok maguktól frissülnek, és szól, ha elfogadták a barátkérésed, a Boltban is van ▼ fül az érme mellett, a Képtár fülei széles képernyőn nem lógnak ki, ugyanaz a hang nem szól egyszerre többször"],
-    ["22:10", "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)"],
+    ["22:10", "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték, a kapott ajándékok törölhetők; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)"],
     ["21:20", "Segítségek: 💡 Segéd (1-ért bekapcsolja a kiemelést egy képen, a kép végéig; alapból nincs kiemelés) és 💣 Bomba (becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek); a Boltban vehetők, az érme melletti ▼ fül mutatja, mennyi van; tesztidőszakban mindenki kap 3 segédet és 3 bombát"],
     ["20:50", "Hangjelzések javítva: rossz mezőnél mindig a jelzőhang szól (nem fest ki helyette egy szomszéd mezőt), minden gomb koppint, a hangok már az első érintésre szólnak"],
     ["15:20", "Nyelvválasztó a főmenüben (magyar / angol), új érme a számlálóban"],
