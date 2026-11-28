@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795900934";
+const BUILD = "1795900982";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -264,10 +264,12 @@ function hangIndit() {
 }
 hangIndit();   // load and decode right away, so the very first tap already has its sound (the context starts on the first touch)
 ["pointerdown", "touchend", "keydown"].forEach(e => document.addEventListener(e, hangIndit, { capture: true, passive: true }));
+hang.utolso = {};
 function hang(n, hangero = .7) {
   if (B.get("hang", 0) !== 0) return;
   hangIndit(); if (!hangCtx || !HANGOK[n]) return;
   const kat = n.startsWith("ecset") ? "h_ecset" : n === "gomb" ? "h_gomb" : "h_jelzes";
+  const most = performance.now(), kulcs = n.startsWith("ecset") ? "ecset" : n; if (most - (hang.utolso[kulcs] || 0) < 70) return; hang.utolso[kulcs] = most;   // never stack the same sound (e.g. many fields at once)
   const v = Math.min(1, hangero * B.get("hangero", 70) / 70 * B.get(kat, 100) / 100); if (v <= 0) return;   // 70 % = the original level
   try { const f = hangCtx.createBufferSource(), g = hangCtx.createGain(); f.buffer = HANGOK[n]; g.gain.value = v; f.connect(g).connect(hangCtx.destination); f.start(); } catch (e) {}
 }
