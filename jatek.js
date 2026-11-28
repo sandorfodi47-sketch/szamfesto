@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795900701";
+const BUILD = "1795900934";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -14,7 +14,7 @@ fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text
 // version history) is swapped from this table by a watcher. Picture titles stay in their original language.
 const NYELV = (() => { try { return localStorage.getItem("nyelv") === "en" ? "en" : "hu"; } catch (e) { return "hu"; } })();
 const EN = {
-  "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték": "Gifts and friends: nickname and friend code, add friends by code, send your own pictures as gifts (“I made this for you ❤️”), a red dot and an envelope to unwrap for the recipient",
+  "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)": "Gifts and friends: nickname and friend code, add friends by code, send your own pictures as gifts (“I made this for you ❤️”), a red dot and an envelope to unwrap for the recipient; on photo pictures painted fields are clean, single colours (the photo no longer shows through)",
   "Kapott ajándékok": "Received gifts", "Barátok": "Friends", "🎁 Küldés": "🎁 Send", "Kinek küldöd?": "Who is it for?", "Ezt neked készítettem ❤️": "I made this for you ❤️",
   "🎁 Elküldöm": "🎁 Send it", "Mégse": "Cancel", "Küldés…": "Sending…", "Elküldve! 🎁": "Sent! 🎁", "Nem sikerült elküldeni. Próbáld újra.": "Couldn't send it. Please try again.",
   "Válaszd ki, kinek küldöd": "Choose who it's for", "A barátkódod – add meg a barátodnak": "Your friend code – give it to your friend",
@@ -376,7 +376,7 @@ async function eloKeszit(kep) {
   const W = a.w, H = a.h, R = a.regiok.length, tid = tarolo(kep), kesz = haladas(tid, R), elo = new Uint8Array(R + 1);
   for (const e of (a.elo || [])) elo[e] = 1;
   let ka = null;
-  if (a.festmeny) {
+  if (a.festmeny && !kep.sajat) {
     const i = await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = kep.url ? kep.url.kesz : `kepek/${kep.id}/kesz.jpg`; });
     if (i && i.naturalWidth === W && i.naturalHeight === H) { const c = document.createElement("canvas"); c.width = W; c.height = H; const cx = c.getContext("2d"); cx.drawImage(i, 0, 0); ka = cx.getImageData(0, 0, W, H).data; }
   }
@@ -921,7 +921,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.2", "2026.11.29.", [
-    ["22:10", "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték"],
+    ["22:10", "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)"],
     ["21:20", "Segítségek: 💡 Segéd (1-ért bekapcsolja a kiemelést egy képen, a kép végéig; alapból nincs kiemelés) és 💣 Bomba (becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek); a Boltban vehetők, az érme melletti ▼ fül mutatja, mennyi van; tesztidőszakban mindenki kap 3 segédet és 3 bombát"],
     ["20:50", "Hangjelzések javítva: rossz mezőnél mindig a jelzőhang szól (nem fest ki helyette egy szomszéd mezőt), minden gomb koppint, a hangok már az első érintésre szólnak"],
     ["15:20", "Nyelvválasztó a főmenüben (magyar / angol), új érme a számlálóban"],
@@ -1030,7 +1030,7 @@ const festo = (() => {
       a = await va.json(); reg = await gunzip(await (await fetch(`kepek/${kep.id}/regiok.bin`)).arrayBuffer());
     }
     const W = a.w, H = a.h, R = a.regiok.length;
-    K = { id: kep.id, W, H, R, reg, pal: a.pal, festmeny: !!a.festmeny,
+    K = { id: kep.id, W, H, R, reg, pal: a.pal, festmeny: !!a.festmeny, lapos: !!kep.sajat,   // own / gifted photos: flat colours, the photo never shows through
           szin: new Uint8Array(R + 1), lx: new Float32Array(R + 1), ly: new Float32Array(R + 1), ls: new Float32Array(R + 1) };
     a.regiok.forEach((r, i) => { K.szin[i + 1] = r[0]; K.lx[i + 1] = r[1]; K.ly[i + 1] = r[2]; K.ls[i + 1] = r[3]; });
     { const m = Array.from(K.ls.slice(1)).sort((x, y) => x - y); K.plafon = m.length ? m[m.length >> 2] * 2 : 40; }   // biggest number at most twice the usual small one
@@ -1083,7 +1083,7 @@ const festo = (() => {
     const d = fillImg.data, W = K.W, rgb = kesz[r] ? K.rgb[K.szin[r] - 1] : null;
     for (let i = regKezd[r]; i < regKezd[r + 1]; i++) {
       const p = regPix[i], o = p * 4;
-      if (rgb && keszAdat) {   // palette colour, shaded by the painting's brightness at this pixel (brush texture, one colour)
+      if (rgb && keszAdat && !K.lapos) {   // palette colour, shaded by the painting's brightness at this pixel (brush texture, one colour)
         const f = Math.min(1.15, Math.max(.85, Math.pow((.3 * keszAdat[o] + .59 * keszAdat[o + 1] + .11 * keszAdat[o + 2] + 8) / (mezoFeny[r] + 8), .5)));   // gentle: ±15% at most, no strong bands
         d[o] = Math.min(255, rgb[0] * f); d[o + 1] = Math.min(255, rgb[1] * f); d[o + 2] = Math.min(255, rgb[2] * f);
       }
@@ -1164,7 +1164,7 @@ const festo = (() => {
     ctx.setTransform(skala * dpr, 0, 0, skala * dpr, tx * dpr, ty * dpr);
     ctx.imageSmoothingEnabled = skala < 2;
     const mindKesz = maradekOsszes() === 0;
-    if (mindKesz && keszKep) ctx.drawImage(keszKep, 0, 0, K.W, K.H);
+    if (mindKesz && keszKep && !K.lapos) ctx.drawImage(keszKep, 0, 0, K.W, K.H);
     else { ctx.drawImage(fill, 0, 0); if (vonalKep) ctx.drawImage(vonalKep, 0, 0, K.W, K.H); if (over && !mindKesz) ctx.drawImage(over, 0, 0); }
     // numbers: only unpainted fields that are big enough on screen and inside the view
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1242,7 +1242,7 @@ const festo = (() => {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const p = (y * 4 + 2) * K.W + x * 4 + 2, r = K.reg[p], o = (y * w + x) * 4;
       if (r && kesz[r] && !K.elo[r]) {
-        if (keszAdat) { d[o] = keszAdat[p * 4]; d[o + 1] = keszAdat[p * 4 + 1]; d[o + 2] = keszAdat[p * 4 + 2]; }
+        if (keszAdat && !K.lapos) { d[o] = keszAdat[p * 4]; d[o + 1] = keszAdat[p * 4 + 1]; d[o + 2] = keszAdat[p * 4 + 2]; }
         else { const q = K.rgb[K.szin[r] - 1]; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; }
       } else { d[o] = d[o + 1] = d[o + 2] = 255; }
       d[o + 3] = 255;
