@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795868548";
+const BUILD = "1795871860";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -450,6 +450,9 @@ function sajatRajzol(racs) {
 // ------------------------------------------------------------ version history (one version per day, newest first;
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
+  ["v1.2", "2026.11.29.", [
+    ["14:20", "Minden telefonra és tabletre igazított képernyők (iPhone, iPad, Samsung, Pixel és a többi): a menü, a Képtár, a Bolt és a Beállítások minden kijelzőn rendesen elfér; tableten 3 oszlopos Képtár"],
+  ]],
   ["v1.1", "2026.11.28.", [
     ["13:20", "Új hangok (koppintás, rossz mező, kész szín, kész kép, érme, ajándék, üzenet); a hangerő iPhone-on is működik; a kártyák elsőre is a haladást mutatják; a főmenü és a Beállítások kisebb képernyőn is elfér"],
     ["12:30", "Kifestett mezők egyszínűek, a festmény árnyalatával (nincs több vegyes szín egy mezőn belül)"],
