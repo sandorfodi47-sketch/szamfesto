@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795898781";
+const BUILD = "1795898905";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -14,7 +14,7 @@ fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text
 // version history) is swapped from this table by a watcher. Picture titles stay in their original language.
 const NYELV = (() => { try { return localStorage.getItem("nyelv") === "en" ? "en" : "hu"; } catch (e) { return "hu"; } })();
 const EN = {
-  "Segítségek: 💡 Segéd (1-ért bekapcsolja a kiemelést egy képen, a kép végéig; alapból nincs kiemelés) és 💣 Bomba (becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek); a Boltban vehetők, az érme melletti ▼ fül mutatja, mennyi van; tesztidőszakban 3+3 ajándék": "Helpers: 💡 Helper (one turns on the highlight for a picture, until it's done; no highlight by default) and 💣 Bomb (it lands, and wherever it splashes the fields get coloured); buy them in the Shop, the ▼ next to the coins shows how many you have; 3+3 as a test-period gift",
+  "Segítségek: 💡 Segéd (1-ért bekapcsolja a kiemelést egy képen, a kép végéig; alapból nincs kiemelés) és 💣 Bomba (becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek); a Boltban vehetők, az érme melletti ▼ fül mutatja, mennyi van; tesztidőszakban mindenki kap 3 segédet és 3 bombát": "Helpers: 💡 Helper (one turns on the highlight for a picture, until it's done; no highlight by default) and 💣 Bomb (it lands, and wherever it splashes the fields get coloured); buy them in the Shop, the ▼ next to the coins shows how many you have; everyone gets 3 helpers and 3 bombs during the test period",
   "Segítségek": "Helpers", "érméért": "for coins", "Segéd": "Helper", "Bomba": "Bomb", "Bolt › Segítségek": "Shop › Helpers",
   "1 segéd": "1 helper", "5 segéd": "5 helpers", "1 bomba": "1 bomb", "5 bomba": "5 bombs", "5 képhez": "for 5 pictures",
   "Egy képen kiemeli a kiválasztott szín mezőit, a kép végéig": "Highlights the chosen colour's fields on one picture, until it's done",
@@ -711,7 +711,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.2", "2026.11.29.", [
-    ["21:20", "Segítségek: 💡 Segéd (1-ért bekapcsolja a kiemelést egy képen, a kép végéig; alapból nincs kiemelés) és 💣 Bomba (becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek); a Boltban vehetők, az érme melletti ▼ fül mutatja, mennyi van; tesztidőszakban 3+3 ajándék"],
+    ["21:20", "Segítségek: 💡 Segéd (1-ért bekapcsolja a kiemelést egy képen, a kép végéig; alapból nincs kiemelés) és 💣 Bomba (becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek); a Boltban vehetők, az érme melletti ▼ fül mutatja, mennyi van; tesztidőszakban mindenki kap 3 segédet és 3 bombát"],
     ["20:50", "Hangjelzések javítva: rossz mezőnél mindig a jelzőhang szól (nem fest ki helyette egy szomszéd mezőt), minden gomb koppint, a hangok már az első érintésre szólnak"],
     ["15:20", "Nyelvválasztó a főmenüben (magyar / angol), új érme a számlálóban"],
     ["14:20", "Minden telefonra és tabletre igazított képernyők (iPhone, iPad, Samsung, Pixel és a többi): a menü, a Képtár, a Bolt és a Beállítások minden kijelzőn rendesen elfér; tableten 3 oszlopos Képtár"],
