@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795903044";
+const BUILD = "1795903629";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -14,7 +14,7 @@ fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text
 // version history) is swapped from this table by a watcher. Picture titles stay in their original language.
 const NYELV = (() => { try { return localStorage.getItem("nyelv") === "en" ? "en" : "hu"; } catch (e) { return "hu"; } })();
 const EN = {
-  "Szebb Saját képek: a feltöltött fotóból előbb festmény lesz (simított bőr, ég és háttér, éles szemek, száj és körvonalak), csak utána kap számokat; kevesebb fölösleges folt": "Nicer My pictures: an uploaded photo first becomes a painting (smooth skin, sky and background; sharp eyes, mouth and outlines), and only then gets numbers; fewer pointless specks",
+  "Szebb Saját képek: a feltöltött fotóból előbb festmény lesz (simított bőr, ég és háttér, éles szemek, száj és körvonalak), csak utána kap számokat; kevesebb fölösleges folt; az arcok külön szabályt kapnak: a szem, a szemöldök, az orr és a száj kicsi arcon is külön mező marad": "Nicer My pictures: an uploaded photo first becomes a painting (smooth skin, sky and background; sharp eyes, mouth and outlines), and only then gets numbers; fewer pointless specks; faces get their own rule: eyes, brows, nose and mouth stay separate fields even on small faces",
   "Apró javítások: a bombának saját hangja van (fanfár nélkül), a barátok és az ajándékok maguktól frissülnek, és szól, ha elfogadták a barátkérésed, a Boltban is van ▼ fül az érme mellett, a Képtár fülei széles képernyőn nem lógnak ki, ugyanaz a hang nem szól egyszerre többször": "Small fixes: the bomb has its own sound (no fanfare), friends and gifts refresh by themselves and tell you when a friend request is accepted, the ▼ next to the coins is in the Shop too, gallery tabs no longer run off wide screens, the same sound never plays many times at once",
   "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)": "Gifts and friends: nickname and friend code, add friends by code, send your own pictures as gifts (“I made this for you ❤️”), a red dot and an envelope to unwrap for the recipient; on photo pictures painted fields are clean, single colours (the photo no longer shows through)",
   "Kapott ajándékok": "Received gifts", "Barátok": "Friends", "🎁 Küldés": "🎁 Send", "Kinek küldöd?": "Who is it for?", "Ezt neked készítettem ❤️": "I made this for you ❤️",
@@ -806,6 +806,24 @@ async function atalakit(fajl, szint, jelez) {
   // ---- 1) Kuwahara (radius 3) on the colour image, chosen by the lowest brightness variance quadrant
   jelez("Simítás…"); await pihen();
   const nyers = cx.getImageData(0, 0, SW, SH), src = nyers.data;
+  // FACE RULE: skin-coloured areas (faces, hands) get a face zone (the skin plus a margin for eyes, brows, hairline).
+  // Inside it the photo is barely smoothed and small fields are kept, so eyes and mouth never melt into one blob.
+  const arc = new Uint8Array(N);
+  { const bor = new Uint8Array(N);
+    for (let i = 0; i < N; i++) { const r = src[i * 4], g = src[i * 4 + 1], b = src[i * 4 + 2];
+      const cb = 128 - .168736 * r - .331264 * g + .5 * b, cr = 128 + .5 * r - .418688 * g - .081312 * b, yy = .299 * r + .587 * g + .114 * b;
+      bor[i] = cb >= 77 && cb <= 130 && cr >= 135 && cr <= 178 && yy > 45 ? 1 : 0; }
+    // skin blobs big enough to be a face or a hand, each with its bounding box grown by a third
+    const lbB = new Int32Array(N), verem = new Int32Array(N); let szam = 0;
+    for (let s0 = 0; s0 < N; s0++) { if (!bor[s0] || lbB[s0]) continue; szam++; let t = 0, db = 0, x0 = SW, x1 = 0, y0 = SH, y1 = 0; verem[t++] = s0; lbB[s0] = szam;
+      while (t) { const i = verem[--t], x = i % SW, y = (i / SW) | 0; db++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (const j of [x > 0 ? i - 1 : -1, x < SW - 1 ? i + 1 : -1, i - SW, i + SW]) if (j >= 0 && j < N && bor[j] && !lbB[j]) { lbB[j] = szam; verem[t++] = j; } }
+      const w = x1 - x0 + 1, h = y1 - y0 + 1;
+      const tomor = db / (w * h), arany = w / h;
+      if (db < 120 || db > N * .08 || tomor < .45 || arany < .45 || arany > 1.8) continue;   // only compact, face-sized skin blobs: not walls, roofs or big close-up faces (those keep their detail anyway)
+      const mx = Math.round(w / 3) + 6, my = Math.round(h / 3) + 6;
+      for (let y = Math.max(0, y0 - my); y <= Math.min(SH - 1, y1 + my); y++) for (let x = Math.max(0, x0 - mx); x <= Math.min(SW - 1, x1 + mx); x++) arc[y * SW + x] = 1; }
+  }
   const L = new Float32Array(N); for (let i = 0; i < N; i++) L[i] = .299 * src[i * 4] + .587 * src[i * 4 + 1] + .114 * src[i * 4 + 2];
   // summed-area tables for fast box sums
   const W1 = SW + 1, tab = n => new Float64Array(W1 * (SH + 1));
@@ -814,8 +832,9 @@ async function atalakit(fajl, szint, jelez) {
     for (let x = 0; x < SW; x++) { const i = y * SW + x, l = L[i]; aL += l; aL2 += l * l; aR += src[i * 4]; aG += src[i * 4 + 1]; aB += src[i * 4 + 2];
       const o = (y + 1) * W1 + x + 1, f = y * W1 + x + 1; sL[o] = sL[f] + aL; sL2[o] = sL2[f] + aL2; sR[o] = sR[f] + aR; sG[o] = sG[f] + aG; sB[o] = sB[f] + aB; } }
   const box = (t, x0, y0, x1, y1) => t[(y1 + 1) * W1 + x1 + 1] - t[y0 * W1 + x1 + 1] - t[(y1 + 1) * W1 + x0] + t[y0 * W1 + x0];
-  const kimenet = cx.createImageData(SW, SH), dst = kimenet.data, RK = 4;
+  const kimenet = cx.createImageData(SW, SH), dst = kimenet.data;
   for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) {
+    const RK = arc[y * SW + x] ? 2 : 4;
     let best = 1e18, br = 0, bg = 0, bb = 0;
     for (const [qx, qy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
       const x0 = Math.max(0, Math.min(x, x + qx * RK)), x1 = Math.min(SW - 1, Math.max(x, x + qx * RK)), y0 = Math.max(0, Math.min(y, y + qy * RK)), y1 = Math.min(SH - 1, Math.max(y, y + qy * RK));
@@ -881,7 +900,8 @@ async function atalakit(fajl, szint, jelez) {
       for (let i = 0; i < N; i++) { const a = lb[i]; cnt[a]++; sx2[a] += i % SW; sy2[a] += (i / SW) | 0; }
       // minimum for each small field: lower where the picture is busy (faces, eyes)
       const minE = new Float32Array(n + 1);
-      for (let a = 1; a <= n; a++) if (cnt[a] > 0 && cnt[a] < MIN) minE[a] = MIN * (1 - .65 * Math.min(1, reszlet(sx2[a] / cnt[a] | 0, sy2[a] / cnt[a] | 0) * 2.2));
+      for (let a = 1; a <= n; a++) if (cnt[a] > 0 && cnt[a] < MIN) { const cxA = sx2[a] / cnt[a] | 0, cyA = sy2[a] / cnt[a] | 0;
+        minE[a] = arc[cyA * SW + cxA] ? Math.max(10, MIN * .16) : MIN * (1 - .65 * Math.min(1, reszlet(cxA, cyA) * 2.2)); }
       const hatar = new Map();
       const add = (a, b) => { if (cnt[a] > 0 && cnt[a] < minE[a]) { const k = a * 4194304 + b; hatar.set(k, (hatar.get(k) || 0) + 1); } };
       for (let i = 0; i < N; i++) { const a = lb[i];
@@ -895,6 +915,7 @@ async function atalakit(fajl, szint, jelez) {
       for (const [a, [b, , kul]] of [...legjobb].sort((p, q) => cnt[p[0]] - cnt[q[0]])) {
         if (cnt[b] < minE[b] && cnt[b] <= cnt[a]) continue;
         if (kul > 28 && cnt[a] >= 18) continue;   // clearly different small detail (pupil, eyebrow, nostril): keep it
+        if (kul > 14 && cnt[a] >= 6 && arc[(sy2[a] / cnt[a] | 0) * SW + (sx2[a] / cnt[a] | 0)]) continue;   // in a face even tiny distinct details stay
         cel2[a] = b;
       }
       for (let r = 0; r < 4; r++) for (let i = 0; i <= n; i++) cel2[i] = cel2[cel2[i]];
@@ -909,7 +930,8 @@ async function atalakit(fajl, szint, jelez) {
   for (let kor = 0; kor < 3; kor++) {
     const cnt = new Int32Array(n + 1), sx3 = new Float64Array(n + 1), sy3 = new Float64Array(n + 1);
     for (let i = 0; i < N; i++) { const a = lb[i]; cnt[a]++; sx3[a] += i % SW; sy3[a] += (i / SW) | 0; }
-    const nyug = new Float32Array(n + 1); for (let a = 1; a <= n; a++) if (cnt[a]) nyug[a] = reszlet(sx3[a] / cnt[a] | 0, sy3[a] / cnt[a] | 0);
+    const nyug = new Float32Array(n + 1), arcMezo = new Uint8Array(n + 1);
+    for (let a = 1; a <= n; a++) if (cnt[a]) { nyug[a] = reszlet(sx3[a] / cnt[a] | 0, sy3[a] / cnt[a] | 0); arcMezo[a] = arc[(sy3[a] / cnt[a] | 0) * SW + (sx3[a] / cnt[a] | 0)]; }
     const parok = new Map();
     for (let i = 0; i < N; i++) { const a = lb[i];
       for (const b of [i % SW < SW - 1 ? lb[i + 1] : a, i < N - SW ? lb[i + SW] : a]) { if (a === b) continue;
@@ -918,7 +940,8 @@ async function atalakit(fajl, szint, jelez) {
     const gy3 = a => { while (cel3[a] !== a) a = cel3[a] = cel3[cel3[a]]; return a; };
     let db = 0;
     for (const [k, hossz] of parok) { const a = Math.floor(k / 4194304), b = k % 4194304;
-      if (hossz < 12 || tavLab(mezoCl[a], mezoCl[b]) > 9 || Math.max(nyug[a], nyug[b]) > .22) continue;
+      const arcban = arcMezo[a] || arcMezo[b], dE = tavLab(mezoCl[a], mezoCl[b]);
+      if (arcban ? (hossz < 6 || dE > 8) : (hossz < 12 || dE > 9 || Math.max(nyug[a], nyug[b]) > .22)) continue;   // in a face only skin tones that are nearly the same melt together; eyes, brows, mouth differ too much
       const ra = gy3(a), rb = gy3(b); if (ra !== rb) { cel3[Math.max(ra, rb)] = Math.min(ra, rb); db++; } }
     if (!db) break;
     for (let i = 0; i <= n; i++) cel3[i] = gy3(i);
@@ -929,7 +952,7 @@ async function atalakit(fajl, szint, jelez) {
   { const cnt = new Int32Array(n + 1); for (let i = 0; i < N; i++) cnt[lb[i]]++;
     for (let pass = 0; pass < 2; pass++) { const uj = lb.slice();
       for (let y = 1; y < SH - 1; y++) for (let x = 1; x < SW - 1; x++) { const i = y * SW + x, a = lb[i];
-        if (lb[i - 1] === a && lb[i + 1] === a && lb[i - SW] === a && lb[i + SW] === a) continue;
+        if (arc[i] || (lb[i - 1] === a && lb[i + 1] === a && lb[i - SW] === a && lb[i + SW] === a)) continue;
         const cand = new Map(); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const b = lb[i + dy * SW + dx]; cand.set(b, (cand.get(b) || 0) + 1); }
         let best = a, bn = cand.get(a); for (const [b, c] of cand) if (c > bn && cnt[b] > 300 && cnt[a] > 300) { best = b; bn = c; }
         uj[i] = best; }
@@ -1014,7 +1037,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.2", "2026.11.29.", [
-    ["22:50", "Szebb Saját képek: a feltöltött fotóból előbb festmény lesz (simított bőr, ég és háttér, éles szemek, száj és körvonalak), csak utána kap számokat; kevesebb fölösleges folt"],
+    ["22:50", "Szebb Saját képek: a feltöltött fotóból előbb festmény lesz (simított bőr, ég és háttér, éles szemek, száj és körvonalak), csak utána kap számokat; kevesebb fölösleges folt; az arcok külön szabályt kapnak: a szem, a szemöldök, az orr és a száj kicsi arcon is külön mező marad"],
     ["22:20", "Apró javítások: a bombának saját hangja van (fanfár nélkül), a barátok és az ajándékok maguktól frissülnek, és szól, ha elfogadták a barátkérésed, a Boltban is van ▼ fül az érme mellett, a Képtár fülei széles képernyőn nem lógnak ki, ugyanaz a hang nem szól egyszerre többször"],
     ["22:10", "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)"],
     ["21:20", "Segítségek: 💡 Segéd (1-ért bekapcsolja a kiemelést egy képen, a kép végéig; alapból nincs kiemelés) és 💣 Bomba (becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek); a Boltban vehetők, az érme melletti ▼ fül mutatja, mennyi van; tesztidőszakban mindenki kap 3 segédet és 3 bombát"],
