@@ -220,7 +220,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .bontas .pecset{position:absolute;left:50%;top:62px;transform:translateX(-50%);width:42px;height:42px;border-radius:50%;background:#c0506a;display:grid;place-items:center;z-index:5;font-size:18px;box-shadow:0 2px 0 #8d3348}
 .bontas .szoveg{margin-top:26px;font-weight:700;opacity:0}.bontas .szoveg i{display:block;font-weight:500;margin:8px 0 14px;background:#fff2;border-radius:10px;padding:8px}
 @media (min-width:600px){.fulek{flex-wrap:wrap;overflow-x:visible}}
-.csempek > .darab-info{position:absolute;grid-area:1 / 1;top:8px;right:8px;z-index:1}
+.csempe-keptar{position:relative;display:grid;min-width:0}
+.csempe-keptar > .darab-info{position:absolute;top:10px;right:8px;z-index:1}
 .darab-info{width:40px;height:40px;justify-self:end;border:0;border-radius:50%;background:var(--teal);color:white;font-family:inherit;font-size:22px;font-weight:bold;cursor:pointer}
 .darab-panel{box-sizing:border-box;position:fixed;inset:auto 0 0;margin:0 auto;padding-bottom:max(14px,env(safe-area-inset-bottom));color:var(--ink)}
 .darab-panel::backdrop{background:#1f2b2780}
@@ -238,8 +239,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   <div class="nyelv"><button data-ny="hu"><svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#477050"/><rect width="3" height="1.333" fill="#fff"/><rect width="3" height=".667" fill="#ce2939"/></svg>HU</button><button data-ny="en"><svg viewBox="0 0 60 30"><clipPath id="ukt"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath><path d="M0,0v30h60v-30z" fill="#012169"/><path d="M0,0 60,30M60,0 0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 60,30M60,0 0,30" clip-path="url(#ukt)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></svg>EN</button></div><div class="logo" role="img" aria-label="Színekre bontva, avagy a számok története"></div>
   <span class="erme-szaml menu-erme"><img src="gui/bolt/erme.png?v=5" alt="Festékérme"><b class="ermeSzam">0</b><button class="lenyit" aria-label="Segítségek">▼</button></span>
   <div class="csempek">
-    <button class="csempe" data-ugras="kepter"><img src="gui/menu/keptar.png" alt=""><b>Képtár</b></button>
-    <button type="button" class="darab-info" id="menuDarab" aria-label="Képtár darabszáma">i</button>
+    <div class="csempe-keptar">
+      <button class="csempe" data-ugras="kepter"><img src="gui/menu/keptar.png" alt=""><b>Képtár</b></button>
+      <button type="button" class="darab-info" id="menuDarab" aria-label="Képtár darabszáma">i</button>
+    </div>
     <button class="csempe" id="menuSajat"><img src="gui/menu/sajat-kepek.png" alt=""><b>Saját képek</b></button>
     <button class="csempe" data-ugras="ajandek"><span class="potty" id="ajandekPotty" hidden></span><img src="gui/menu/ajandekok.png" alt=""><b>Ajándékok</b></button>
     <button class="csempe" data-ugras="bolt"><img src="gui/menu/bolt.png" alt=""><b>Bolt</b></button>
