@@ -227,6 +227,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .darab-panel::backdrop{background:#1f2b2780}
 .darab-panel .s{gap:12px}
 .darab-panel .s b{text-align:right;white-space:nowrap}
+.potty[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -300,7 +301,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
     <button class="ks-bolt" id="keszletBolt">Bolt › Segítségek</button>
   </div>
 <div class="uzenet" id="uzenet"></div>
-<script src="jatek.js?v=1795905183"></script>
+<script src="jatek.js?v=1796229445"></script>
 <dialog class="infolap darab-panel" id="kepDarabPanel" aria-labelledby="kepDarabCim">
   <h3 id="kepDarabCim"></h3>
   <div id="kepDarabSorok" aria-live="polite"></div>
@@ -337,9 +338,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
       if (osszefoglalo === "sajat") {
         const db = await sajatDb();
         try {
-          const szam = await new Promise((ok, hiba) => {
-            const keres = db.transaction("kepek").objectStore("kepek").count();
-            keres.onsuccess = () => ok(keres.result);
+          const szam = await new Promise((ok, hiba) => {   // own pictures only (received gifts are listed under Ajándékok)
+            const keres = db.transaction("kepek").objectStore("kepek").getAll();
+            keres.onsuccess = () => ok(keres.result.filter(r => !r.kapott).length);
             keres.onerror = () => hiba(keres.error);
           });
           sorok.textContent = format.format(szam) + (en ? (szam === 1 ? " picture" : " pictures") : " kép");

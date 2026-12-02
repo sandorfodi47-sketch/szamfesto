@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1795905183";
+const BUILD = "1796229445";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -14,6 +14,8 @@ fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text
 // version history) is swapped from this table by a watcher. Picture titles stay in their original language.
 const NYELV = (() => { try { return localStorage.getItem("nyelv") === "en" ? "en" : "hu"; } catch (e) { return "hu"; } })();
 const EN = {
+  "Darabszám: az „i” gomb a Képtár és a Saját képek csempéjén megmutatja, hány kép van (Festés, Gépi festés, összesen)": "Picture count: the “i” button on the Gallery and My pictures tiles shows how many pictures there are (Painting, Machine painting, total)",
+  "Javítás: az Ajándékok csempén nem látszik üres piros pötty, ha nincs új ajándék; a Saját képek darabszáma nem számolja bele a kapott ajándékokat": "Fix: no empty red dot on the Gifts tile when nothing new arrived; the My pictures count no longer includes received gifts",
   "Szebb Saját képek: az arcokat arcfelismerő keresi meg, és rajtuk a szem, a pupilla, a szemöldök, az orr és a száj kicsi arcon is külön mező marad; az embereken és állatokon (kéz, ujjak, mancs, állatarc) is több részlet marad; minden más a régi, bevált módon készül": "Nicer My pictures: a face finder locates faces, where eyes, pupils, brows, nose and mouth stay separate fields even on small faces; people and animals (hands, fingers, paws, animal faces) keep more detail too; everything else is made the old, proven way",
   "Apró javítások: a bombának saját hangja van (fanfár nélkül), a barátok és az ajándékok maguktól frissülnek, és szól, ha elfogadták a barátkérésed, a Boltban is van ▼ fül az érme mellett, a Képtár fülei széles képernyőn nem lógnak ki, ugyanaz a hang nem szól egyszerre többször": "Small fixes: the bomb has its own sound (no fanfare), friends and gifts refresh by themselves and tell you when a friend request is accepted, the ▼ next to the coins is in the Shop too, gallery tabs no longer run off wide screens, the same sound never plays many times at once",
   "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték, a kapott ajándékok törölhetők; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)": "Gifts and friends: nickname and friend code, add friends by code, send your own pictures as gifts (“I made this for you ❤️”), a red dot and an envelope to unwrap for the recipient, received gifts can be deleted; on photo pictures painted fields are clean, single colours (the photo no longer shows through)",
@@ -992,7 +994,11 @@ function sajatRajzol(racs) {
 // ------------------------------------------------------------ version history (one version per day, newest first;
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
+  ["v1.3", "2026.12.02.", [
+    ["17:40", "Javítás: az Ajándékok csempén nem látszik üres piros pötty, ha nincs új ajándék; a Saját képek darabszáma nem számolja bele a kapott ajándékokat"],
+  ]],
   ["v1.2", "2026.11.29.", [
+    ["23:50", "Darabszám: az „i” gomb a Képtár és a Saját képek csempéjén megmutatja, hány kép van (Festés, Gépi festés, összesen)"],
     ["23:30", "Szebb Saját képek: az arcokat arcfelismerő keresi meg, és rajtuk a szem, a pupilla, a szemöldök, az orr és a száj kicsi arcon is külön mező marad; az embereken és állatokon (kéz, ujjak, mancs, állatarc) is több részlet marad; minden más a régi, bevált módon készül"],
     ["22:20", "Apró javítások: a bombának saját hangja van (fanfár nélkül), a barátok és az ajándékok maguktól frissülnek, és szól, ha elfogadták a barátkérésed, a Boltban is van ▼ fül az érme mellett, a Képtár fülei széles képernyőn nem lógnak ki, ugyanaz a hang nem szól egyszerre többször"],
     ["22:10", "Ajándékok és barátok: becenév és barátkód, barát hozzáadása kóddal, a Saját képek elküldhetők ajándékba („Ezt neked készítettem ❤️”), a címzettnél piros pötty és kibontható boríték, a kapott ajándékok törölhetők; a fotós képeken a kifestett mező tiszta, egyszínű (nem látszik át a fotó)"],
