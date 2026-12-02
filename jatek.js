@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796229445";
+const BUILD = "1796231852";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -14,6 +14,7 @@ fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text
 // version history) is swapped from this table by a watcher. Picture titles stay in their original language.
 const NYELV = (() => { try { return localStorage.getItem("nyelv") === "en" ? "en" : "hu"; } catch (e) { return "hu"; } })();
 const EN = {
+  "Telefonos alkalmazás (Unity): Ajándékok és Barátok – barátkód, barát hozzáadása, barátkérések, kapott ajándék kibontása, festése és törlése, piros pötty az új ajándékra": "Phone app (Unity): Gifts and Friends – friend code, add friends, friend requests, unwrap, paint and delete received gifts, a red dot for new gifts",
   "Darabszám: az „i” gomb a Képtár és a Saját képek csempéjén megmutatja, hány kép van (Festés, Gépi festés, összesen)": "Picture count: the “i” button on the Gallery and My pictures tiles shows how many pictures there are (Painting, Machine painting, total)",
   "Javítás: az Ajándékok csempén nem látszik üres piros pötty, ha nincs új ajándék; a Saját képek darabszáma nem számolja bele a kapott ajándékokat": "Fix: no empty red dot on the Gifts tile when nothing new arrived; the My pictures count no longer includes received gifts",
   "Szebb Saját képek: az arcokat arcfelismerő keresi meg, és rajtuk a szem, a pupilla, a szemöldök, az orr és a száj kicsi arcon is külön mező marad; az embereken és állatokon (kéz, ujjak, mancs, állatarc) is több részlet marad; minden más a régi, bevált módon készül": "Nicer My pictures: a face finder locates faces, where eyes, pupils, brows, nose and mouth stay separate fields even on small faces; people and animals (hands, fingers, paws, animal faces) keep more detail too; everything else is made the old, proven way",
@@ -995,6 +996,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.3", "2026.12.02.", [
+    ["18:10", "Telefonos alkalmazás (Unity): Ajándékok és Barátok – barátkód, barát hozzáadása, barátkérések, kapott ajándék kibontása, festése és törlése, piros pötty az új ajándékra"],
     ["17:40", "Javítás: az Ajándékok csempén nem látszik üres piros pötty, ha nincs új ajándék; a Saját képek darabszáma nem számolja bele a kapott ajándékokat"],
   ]],
   ["v1.2", "2026.11.29.", [
