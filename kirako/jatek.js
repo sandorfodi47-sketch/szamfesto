@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796318438";
+const BUILD = "1796318735";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -991,6 +991,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.0", "2026.12.03.", [
+    ["21:30", "Egérrel a megfogott darab közepe a mutató alatt van (ujjal továbbra is kicsit fölötte, hogy látsszon)"],
     ["21:10", "A vásárlási és bolti szövegek átfogalmazva, pontosabban és udvariasabban; a képek címei a kártyán teljes szélességben, nem vágódnak le; a fejléc címének alsó betűszárai (g, j, y) is látszanak"],
     ["20:45", "Ha a festő és a kirakó két lapon egyszerre van nyitva, az érmék száma mindkettőben azonnal frissül"],
     ["20:30", "Az „i” gombok szintenként mutatják, hány képet raktál már ki; a panel Bezárás gombja ráhúzva is látszik"],
@@ -1264,7 +1265,7 @@ const festo = (() => {
       mozd = { mod: "csip", d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: J.V.z, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, vx: J.V.x, vy: J.V.y }; return;
     }
     if (ujjak.size > 1) return;
-    mozd = { id: e.pointerId, x0: x, y0: y, tx0: J.tx, vx: J.V.x, vy: J.V.y, mod: null, darab: null, talcan: y >= L.talcaY };
+    mozd = { id: e.pointerId, eger: e.pointerType === "mouse", x0: x, y0: y, tx0: J.tx, vx: J.V.x, vy: J.V.y, mod: null, darab: null, talcan: y >= L.talcaY };
     if (mozd.talcan) { const { rek } = talcaMeret(), i = Math.floor((x + J.tx - 8) / rek); if (i >= 0 && i < J.talca.length) mozd.darab = J.darabok[J.talca[i]]; }
   });
   vaszon.addEventListener("pointermove", e => {
@@ -1281,7 +1282,7 @@ const festo = (() => {
     if (!m.mod && Math.hypot(dx, dy) > 8) m.mod = m.talcan ? (m.darab && Math.abs(dy) > Math.abs(dx) * .8 ? "fog" : "gorget") : "mozgat";
     if (m.mod === "gorget") { J.tx = m.tx0 - dx; rajzol(); }
     if (m.mod === "mozgat") { J.V.x = m.vx + dx; J.V.y = m.vy + dy; korlat(); rajzol(); }
-    if (m.mod === "fog") { const d = m.darab, z = J.V.z; if (!J.fogott) J.fogott = { d }; J.fogott.x = x - d.kx * z; J.fogott.y = y - d.ky * z - 50; rajzol(); }
+    if (m.mod === "fog") { const d = m.darab, z = J.V.z; if (!J.fogott) J.fogott = { d }; J.fogott.x = x - d.kx * z; J.fogott.y = y - d.ky * z - (m.eger ? 0 : 50); rajzol(); }
   });
   function elenged(e) {
     if (!ujjak.has(e.pointerId)) return;
