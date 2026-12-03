@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796319971";
+const BUILD = "1796320346";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -998,6 +998,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.0", "2026.12.03.", [
+    ["23:10", "A tálcán a darabot biztosan fel lehet venni: ha magára a darabra nyomsz, bármerre húzod, felemeled (a szám körére nyomva is); a tálcát az üres részen húzva vagy egérgörgővel görgetheted"],
     ["23:00", "Egységes betűméretek: a feliratok 3 méretet használnak (kis felirat, szöveg, cím), mindkét játékban ugyanúgy"],
     ["22:50", "Illesztőfülek: a szabálytalan darabok között klasszikus kerek fülek és a hozzájuk illő mélyedések vannak, mint egy igazi kirakón"],
     ["22:20", "Saját képek: a fotóból pár másodperc alatt kirakós lesz, nem kell átalakításra várni; a nehézség-fülek itt is ott vannak; ajándékba küldhető és kapható kirakós kép (🧩 Kirakom!), a festős ajándékok is kirakhatók"],
@@ -1314,7 +1315,12 @@ const festo = (() => {
     }
     if (ujjak.size > 1) return;
     mozd = { id: e.pointerId, eger: e.pointerType === "mouse", x0: x, y0: y, tx0: J.tx, vx: J.V.x, vy: J.V.y, mod: null, darab: null, talcan: y >= L.talcaY };
-    if (mozd.talcan) { const { rek } = talcaMeret(), i = Math.floor((x + J.tx - 8) / rek); if (i >= 0 && i < J.talca.length) mozd.darab = J.darabok[J.talca[i]]; }
+    if (mozd.talcan) { const { kt, rek } = talcaMeret(), i = Math.floor((x + J.tx - 8) / rek);
+      if (i >= 0 && i < J.talca.length) { const d = J.darabok[J.talca[i]]; mozd.darab = d;
+        // did the press land on the piece itself (not the empty space around it)? then it is picked up whichever way it moves
+        const px = (x - (8 + i * rek - J.tx + (rek - 6 - d.w * kt) / 2)) / kt, py = (y - (L.talcaY + (L.talcaH - d.h * kt) / 2)) / kt;
+        if (px >= 0 && py >= 0 && px < d.w && py < d.h) { try { mozd.rajta = d.kep.getContext("2d").getImageData(px | 0, py | 0, 1, 1).data[3] > 0; } catch (e2) {} }
+        if (J.mutat.get(d.id) === "szam" && Math.hypot(px - d.kx, py - d.ky) * kt < Math.max(9, Math.min(J.cw, J.ch) * .2 * kt) + 2) mozd.rajta = true; } }
   });
   vaszon.addEventListener("pointermove", e => {
     if (!mozd || !ujjak.has(e.pointerId)) return;
@@ -1327,7 +1333,7 @@ const festo = (() => {
     }
     if (e.pointerId !== m.id) return;
     const dx = x - m.x0, dy = y - m.y0;
-    if (!m.mod && Math.hypot(dx, dy) > 8) m.mod = m.talcan ? (m.darab && Math.abs(dy) > Math.abs(dx) * .8 ? "fog" : "gorget") : "mozgat";
+    if (!m.mod && Math.hypot(dx, dy) > 6) m.mod = m.talcan ? (m.darab && (m.rajta || Math.abs(dy) > Math.abs(dx) * .6) ? "fog" : "gorget") : "mozgat";
     if (m.mod === "gorget") { J.tx = m.tx0 - dx; rajzol(); }
     if (m.mod === "mozgat") { J.V.x = m.vx + dx; J.V.y = m.vy + dy; korlat(); rajzol(); }
     if (m.mod === "fog") { const d = m.darab, z = J.V.z; if (!J.fogott) J.fogott = { d }; J.fogott.x = x - d.kx * z; J.fogott.y = y - d.ky * z - (m.eger ? 0 : 50); rajzol(); }
@@ -1352,7 +1358,9 @@ const festo = (() => {
     mozd = null;
   }
   vaszon.addEventListener("pointerup", elenged); vaszon.addEventListener("pointercancel", elenged);
-  vaszon.addEventListener("wheel", e => { if (!J || !L) return; e.preventDefault(); const [x, y] = pont(e); zoom(J.V.z * Math.exp(-e.deltaY * .0015), x, y); }, { passive: false });
+  vaszon.addEventListener("wheel", e => { if (!J || !L) return; e.preventDefault(); const [x, y] = pont(e);
+    if (y >= L.talcaY) { J.tx += e.deltaY + e.deltaX; rajzol(); return; }   // over the tray the wheel scrolls the pieces
+    zoom(J.V.z * Math.exp(-e.deltaY * .0015), x, y); }, { passive: false });
 
   function kesz() {
     J.kesz = true; hang("kep_kesz", .8);
