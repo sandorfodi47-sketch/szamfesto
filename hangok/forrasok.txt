@@ -3,3 +3,5 @@ Az uj rossz_mezo, szin_kesz, kep_kesz, gomb, erme es ajandek: helyben szintetiza
 A korabbi koppintas, kep-kesz es festekerme WAV: Kenney Interface Sounds, CC0. https://kenney.nl/assets/interface-sounds
 
 ecset_1-3 (2026.11.28. 12:10-tol): Pixabay, freesound_community: slow paint strokes (91568), Pixabay Content License - ingyenes, kereskedelmi celra is, nev nelkul. Eredeti: hangok/forras/freesound_community-slowpaintstrokes_1-2-91568.mp3
+
+illeszt_1-3 (2026.12.03.): helyben szintetizalt eredeti fa-puzzle illesztes hang (Darabokra bontva), CC0.

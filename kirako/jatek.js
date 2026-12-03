@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796316478";
+const BUILD = "1796316730";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -168,7 +168,7 @@ const EN = {
   "Kifestendő mezők mintája": "Pattern of fields to paint", "Kockás": "Checkered", "Csíkos": "Striped", "Szürke": "Grey",
   "Kiemelés erőssége": "Highlight strength", "Halvány": "Soft", "Kész szín után a következő": "Next colour when one is done",
   "Hangok": "Sounds", "Be": "On", "Ki": "Off", "Fő hangerő": "Main volume", "Ecsethang": "Brush sound",
-  "Jelzőhangok (rossz mező, kész szín, kész kép)": "Signal sounds (wrong field, colour done, picture done)", "Gombok hangja": "Button sound",
+  "Jelzőhangok (rossz hely, kész kép)": "Signal sounds (wrong field, colour done, picture done)", "Gombok hangja": "Button sound",
   "Haladás törlése (minden kép)": "Reset progress (all pictures)", "Biztosan? Koppints újra": "Sure? Tap again", "Törölve ✓": "Reset ✓",
   // own pictures
   "Saját kép": "My picture", "Válassz egy fotót, és kirakós lesz belőle. A fotó a telefonodon marad.": "Pick a photo and it becomes a picture to paint. The photo stays on your phone.",
@@ -195,7 +195,7 @@ const EN = {
   "Festés": "Painting", "Gépi festés": "Machine painting", "Színezés": "Colouring",
   // version history
   "Minden telefonra és tabletre igazított képernyők (iPhone, iPad, Samsung, Pixel és a többi): a menü, a Képtár, a Bolt és a Beállítások minden kijelzőn rendesen elfér; tableten 3 oszlopos Képtár": "Screens fitted to every phone and tablet (iPhone, iPad, Samsung, Pixel and more): the menu, Gallery, Shop and Settings fit every display; 3-column Gallery on tablets",
-  "Új hangok (koppintás, rossz mező, kész szín, kész kép, érme, ajándék, üzenet); a hangerő iPhone-on is működik; a kártyák elsőre is a haladást mutatják; a főmenü és a Beállítások kisebb képernyőn is elfér": "New sounds (tap, wrong field, colour done, picture done, coin, gift, message); volume works on iPhone; cards show your progress right away; the menu and Settings fit smaller screens",
+  "Új hangok (koppintás, rossz hely, kész kép, érme, ajándék, üzenet); a hangerő iPhone-on is működik; a kártyák elsőre is a haladást mutatják; a főmenü és a Beállítások kisebb képernyőn is elfér": "New sounds (tap, wrong field, colour done, picture done, coin, gift, message); volume works on iPhone; cards show your progress right away; the menu and Settings fit smaller screens",
   "Kifestett mezők egyszínűek, a festmény árnyalatával (nincs több vegyes szín egy mezőn belül)": "Painted fields are one colour with the painting's shading (no more mixed colours inside a field)",
   "Hangok: ecsethang festéskor, tompa hang rossz mezőre, csengés ha egy szín vagy a kép kész, koppintás a gombokon; Hangok kapcsoló, külön hangerő-csúszkák (fő, ecset, jelzőhangok, gombok)": "Sounds: brush while painting, soft sound on a wrong field, chime when a colour or the picture is done, tap on buttons; Sounds switch, separate volume sliders (main, brush, signals, buttons)",
   "Apró javítások: nagyobb érmeszámláló és alsó gombok, görgethető verziótörténet, a Beállítások papírhátteret kapott, képtár-kártya javítás": "Small fixes: bigger coin counter and bottom buttons, scrollable version history, paper background in Settings, gallery card fix",
@@ -259,7 +259,7 @@ const beallitasok = [
 ];
 // sounds (Codex's CC0 pack): brush on a painted field, chime when the picture is done, soft tap on buttons
 // played through Web Audio: iPhone Safari ignores the volume of <audio> elements, a gain node works everywhere
-const HANG_NEVEK = ["ecset_1", "ecset_2", "ecset_3", "rossz_mezo", "szin_kesz", "kep_kesz", "gomb", "erme", "ajandek", "uzenet", "bomba"];
+const HANG_NEVEK = ["illeszt_1", "illeszt_2", "illeszt_3", "rossz_mezo", "szin_kesz", "kep_kesz", "gomb", "erme", "ajandek", "uzenet", "bomba"];
 const HANGOK = {}; let hangCtx = null;
 function hangIndit() {
   if (hangCtx) { if (hangCtx.state !== "running") hangCtx.resume().catch(() => {}); return; }
@@ -273,8 +273,8 @@ hang.utolso = {};
 function hang(n, hangero = .7) {
   if (B.get("hang", 0) !== 0) return;
   hangIndit(); if (!hangCtx || !HANGOK[n]) return;
-  const kat = n.startsWith("ecset") ? "h_ecset" : n === "gomb" ? "h_gomb" : "h_jelzes";
-  const most = performance.now(), kulcs = n.startsWith("ecset") ? "ecset" : n; if (most - (hang.utolso[kulcs] || 0) < 70) return; hang.utolso[kulcs] = most;   // never stack the same sound (e.g. many fields at once)
+  const kat = n.startsWith("illeszt") ? "h_ecset" : n === "gomb" ? "h_gomb" : "h_jelzes";
+  const most = performance.now(), kulcs = n.startsWith("illeszt") ? "illeszt" : n; if (most - (hang.utolso[kulcs] || 0) < 70) return; hang.utolso[kulcs] = most;   // never stack the same sound (e.g. many fields at once)
   const v = Math.min(1, hangero * B.get("hangero", 70) / 70 * B.get(kat, 100) / 100); if (v <= 0) return;   // 70 % = the original level
   try { const f = hangCtx.createBufferSource(), g = hangCtx.createGain(); f.buffer = HANGOK[n]; g.gain.value = v; f.connect(g).connect(hangCtx.destination); f.start(); } catch (e) {}
 }
@@ -987,6 +987,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.0", "2026.12.03.", [
+    ["19:20", "Saját illesztéshang: halk fa-klikk, amikor a darab a helyére pattan (festés hang helyett)"],
     ["19:00", "Megszületett a Darabokra bontva, a Színekre bontva testvérjátéka: ugyanazok a képek, menü, érmék és beállítások, de festés helyett kirakás. Szabálytalan alakú darabok, 5 szint (Gyerek 24, Könnyű 108, Közepes 300, Nehéz 588, Mester 1008 darab), két ujjas nagyítás, tálca a darabokkal, mentés képenként és szintenként. Segítség érméért: Szám (1 érme, 1 darab), Kép (3 érme, 3 darab helye)"],
   ]],
 ];
@@ -1030,13 +1031,13 @@ function beallRajzol() {
     l.appendChild(s);
   }
   // volume sliders: main volume + one per sound group (each plays a sample when released)
-  [["Fő hangerő", "hangero", 70, "kep_kesz"], ["Ecsethang", "h_ecset", 100, "ecset_1"],
-   ["Jelzőhangok (rossz mező, kész szín, kész kép)", "h_jelzes", 100, "szin_kesz"], ["Gombok hangja", "h_gomb", 100, "gomb"]].forEach(([cim, k, alap, minta]) => {
+  [["Fő hangerő", "hangero", 70, "kep_kesz"], ["Illesztés hangja", "h_ecset", 100, "illeszt_1"],
+   ["Jelzőhangok (rossz hely, kész kép)", "h_jelzes", 100, "szin_kesz"], ["Gombok hangja", "h_gomb", 100, "gomb"]].forEach(([cim, k, alap, minta]) => {
     const s = document.createElement("div"); s.className = "sor";
     s.innerHTML = `<b>${cim}: <span>${B.get(k, alap)}%</span></b><input type="range" class="hangero" min="0" max="100" step="5" value="${B.get(k, alap)}">`;
     const r = s.querySelector("input");
     r.oninput = () => { B.set(k, +r.value); s.querySelector("span").textContent = r.value + "%"; };
-    r.onchange = () => hang(minta, minta === "gomb" ? .5 : minta.startsWith("ecset") ? .3 : .7);
+    r.onchange = () => hang(minta, minta === "gomb" ? .5 : minta.startsWith("illeszt") ? .8 : .7);
     l.appendChild(s);
   });
   const t = document.createElement("button"); t.className = "gomb torol"; t.textContent = "Haladás törlése (minden kép)";
@@ -1277,7 +1278,7 @@ const festo = (() => {
       if (Math.hypot(ix - d.x0, iy - d.y0) < Math.min(J.cw, J.ch) * .35) {   // close enough: it snaps in
         d.helyen = true; J.talca = J.talca.filter(id => id !== d.id); J.mutat.delete(d.id);
         J.tabla.getContext("2d").drawImage(d.kep, d.x0, d.y0);
-        hang("ecset_" + (1 + (d.id % 3)), .5); if (navigator.vibrate) navigator.vibrate(15);
+        hang("illeszt_" + (1 + (d.id % 3)), .8); if (navigator.vibrate) navigator.vibrate(15);
         mentes(); allapotKi();
       } else if (f.y + d.ky * V.z < L.talcaY) hang("rossz_mezo", .35);
       J.fogott = null; rajzol();
