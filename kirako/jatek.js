@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796317061";
+const BUILD = "1796317248";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -990,7 +990,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.0", "2026.12.03.", [
-    ["19:40", "A Szám és a Kép segítség úgy működik, mint a Számfestő segédje: gombjukon látszik, hány van, mellettük az érmék száma; a Boltban vehetők (1 Szám 1 érme, 1 Kép 3 érme), kezdésnek 3+3 ajándék; saját 123-as és kép ikonjuk van"],
+    ["19:40", "A Szám és a Kép segítség úgy működik, mint a Számfestő segédje: gombjukon látszik, hány van, mellettük az érmék száma; a Boltban vehetők (1 Szám 1 érme, 1 Kép 3 érme), kezdésnek 3+3 ajándék; saját 123-as és kép ikonjuk van; az érméid jobb fent látszanak, mint a menüben, a kirakott darabok száma (pl. 12/108) a kép alatt középen"],
     ["19:20", "Saját illesztéshang: halk fa-klikk, amikor a darab a helyére pattan (festés hang helyett)"],
     ["19:00", "Megszületett a Darabokra bontva, a Színekre bontva testvérjátéka: ugyanazok a képek, menü, érmék és beállítások, de festés helyett kirakás. Szabálytalan alakú darabok, 5 szint (Gyerek 24, Könnyű 108, Közepes 300, Nehéz 588, Mester 1008 darab), két ujjas nagyítás, tálca a darabokkal, mentés képenként és szintenként. Segítség érméért: Szám (1 érme, 1 darab), Kép (3 érme, 3 darab helye)"],
   ]],
@@ -1070,7 +1070,7 @@ const festo = (() => {
   function nyit(kep) {
     mutat("festo"); $("#festoCim").textContent = kep.cim || ""; $("#szazalek").textContent = "";
     let es = $("#eszkozok"); if (!es) { es = document.createElement("div"); es.id = "eszkozok"; $("#paletta").before(es); }
-    es.innerHTML = `<span class="eszk erme erme-szaml">${ERME}<b class="ermeSzam">0</b></span>` +
+    es.innerHTML =
       `<button class="eszk" data-f="szam"><img class="ik" src="../gui/ikon_szam.png" alt="">Szám <b class="dbKszam">0</b></button>` +
       `<button class="eszk" data-f="kep"><img class="ik" src="../gui/ikon_kep.png" alt="">Kép <b class="dbKkep">0</b></button>`;
     es.querySelector('[data-f="szam"]').onclick = () => segit("szam", "kszam", 1, 1);
@@ -1192,14 +1192,16 @@ const festo = (() => {
     const W = doboz.clientWidth, H = doboz.clientHeight; if (!W || !H) return;
     vaszon.width = W * dpr; vaszon.height = H * dpr;
     const talcaH = Math.max(96, Math.min(160, H * .22)), talcaY = H - talcaH;
-    const z0 = Math.min((W - 16) / J.BW, (talcaY - 16) / J.BH), zmax = Math.max(z0 * 1.5, 80 / Math.min(J.cw, J.ch));
-    L = { W, H, talcaH, talcaY, z0, zmax };
-    if (!J.V || J.V.z < z0) J.V = { z: z0, x: (W - J.BW * z0) / 2, y: (talcaY - J.BH * z0) / 2 };
+    const tablaY = talcaY - 34;   // a strip above the tray holds the "placed / all" counter
+    $("#szazalek").style.top = (talcaY - 17) + "px";
+    const z0 = Math.min((W - 16) / J.BW, (tablaY - 16) / J.BH), zmax = Math.max(z0 * 1.5, 80 / Math.min(J.cw, J.ch));
+    L = { W, H, talcaH, talcaY, tablaY, z0, zmax };
+    if (!J.V || J.V.z < z0) J.V = { z: z0, x: (W - J.BW * z0) / 2, y: (tablaY - J.BH * z0) / 2 };
     korlat(); rajzol();
   }
   addEventListener("resize", () => { if (J && $("#festo").classList.contains("lat")) meretez(); });
   function korlat() {
-    const V = J.V, bw = J.BW * V.z, bh = J.BH * V.z, aw = L.W, ah = L.talcaY;
+    const V = J.V, bw = J.BW * V.z, bh = J.BH * V.z, aw = L.W, ah = L.tablaY;
     V.x = bw <= aw - 16 ? (aw - bw) / 2 : Math.min(8, Math.max(aw - 8 - bw, V.x));
     V.y = bh <= ah - 16 ? (ah - bh) / 2 : Math.min(8, Math.max(ah - 8 - bh, V.y));
   }

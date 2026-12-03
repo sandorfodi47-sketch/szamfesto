@@ -237,7 +237,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #vaszonDoboz{background:transparent}
 #festo .paletta{display:none}
 #eszkozok{margin:8px 8px calc(10px + env(safe-area-inset-bottom))}
-.eszk.erme img{width:24px;height:24px}
+#szazalek{position:absolute;left:50%;transform:translate(-50%,-50%);background:var(--card);border:2px solid #d9bf94;border-radius:14px;padding:2px 14px;font-size:17px;font-weight:800;color:var(--ink);pointer-events:none;display:none}
+#szazalek:not(:empty){display:block}
 .eszk img.ik{width:26px;height:26px;object-fit:contain}
 </style>
 </head>
@@ -272,8 +273,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   <div class="tipus" id="tipus"></div><div class="fulek" id="fulek"></div><div class="racs" id="racs"></div></section>
 <!-- coloring -->
 <section id="festo" class="kepernyo">
-  <div class="fejlec"><button class="gomb vissza" data-ugras="kepter" aria-label="Vissza a képtárba"></button><h2 id="festoCim"></h2><span class="jobb" id="szazalek"></span></div>
-  <div id="vaszonDoboz"><canvas id="vaszon"></canvas></div>
+  <div class="fejlec"><button class="gomb vissza" data-ugras="kepter" aria-label="Vissza a képtárba"></button><h2 id="festoCim"></h2><span class="jobb"><span class="erme-szaml"><img src="../gui/bolt/erme.png?v=5" alt="Festékérme"><b class="ermeSzam">0</b></span></span></div>
+  <div id="vaszonDoboz"><canvas id="vaszon"></canvas><span id="szazalek"></span></div>
   <div class="paletta" id="paletta"></div></section>
 <!-- own pictures: upload a photo, the own pictures below -->
 <section id="sajat" class="kepernyo">
@@ -312,7 +313,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
     <button class="ks-bolt" id="keszletBolt">Bolt › Segítségek</button>
   </div>
 <div class="uzenet" id="uzenet"></div>
-<script src="jatek.js?v=1796317061"></script>
+<script src="jatek.js?v=1796317248"></script>
 <dialog class="infolap darab-panel" id="kepDarabPanel" aria-labelledby="kepDarabCim">
   <h3 id="kepDarabCim"></h3>
   <div id="kepDarabSorok" aria-live="polite"></div>
