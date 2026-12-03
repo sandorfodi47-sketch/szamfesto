@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796317390";
+const BUILD = "1796317637";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -996,6 +996,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.4", "2026.12.03.", [
+    ["20:30", "A darabszám-panel Bezárás gombja ráhúzva is látszik (zöld, mint a többi gomb)"],
     ["20:10", "Az érmeszámláló a lenyíló segítséglistával most minden képernyőn jobb fent látszik, mint a menüben; a haladás a kép alá került"],
     ["16:50", "Telefonos alkalmazás (Unity): Saját képek – fotó kiválasztása a galériából, átalakítás festendő képpé (Könnyű/Közepes/Nehéz, arcok részletesebben), festés, küldés ajándékba és törlés"],
   ]],

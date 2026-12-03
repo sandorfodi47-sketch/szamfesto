@@ -316,11 +316,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
     <button class="ks-bolt" id="keszletBolt">Bolt › Segítségek</button>
   </div>
 <div class="uzenet" id="uzenet"></div>
-<script src="jatek.js?v=1796317390"></script>
+<script src="jatek.js?v=1796317637"></script>
 <dialog class="infolap darab-panel" id="kepDarabPanel" aria-labelledby="kepDarabCim">
   <h3 id="kepDarabCim"></h3>
   <div id="kepDarabSorok" aria-live="polite"></div>
-  <form method="dialog"><button class="gomb" id="kepDarabBezar" autofocus>Bezárás</button></form>
+  <form method="dialog"><button class="gomb k-masod" id="kepDarabBezar" autofocus>Bezárás</button></form>
 </dialog>
 <script>
 (() => {
@@ -343,10 +343,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   }
 
   async function megnyit(osszefoglalo) {
-    const stilus = aktTipus;
     document.querySelector("#kepDarabCim").textContent =
-      osszefoglalo === "sajat" ? (en ? "My pictures" : "Saját képek") :
-      osszefoglalo ? (en ? "Gallery" : "Képtár") : cimkek[stilus];
+      osszefoglalo === "sajat" ? (en ? "My pictures" : "Saját képek") : (en ? "Gallery" : "Képtár");
     sorok.textContent = en ? "Loading…" : "Betöltés…";
     panel.showModal();
     try {
@@ -355,10 +353,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
         try {
           const szam = await new Promise((ok, hiba) => {   // own pictures only (received gifts are listed under Ajándékok)
             const keres = db.transaction("kepek").objectStore("kepek").getAll();
-            keres.onsuccess = () => ok(keres.result.filter(r => !r.kapott).length);
+            keres.onsuccess = () => ok(keres.result.filter(r => !r.kapott));
             keres.onerror = () => hiba(keres.error);
           });
-          sorok.textContent = format.format(szam) + (en ? (szam === 1 ? " picture" : " pictures") : " kép");
+          sorKi([[en ? "My pictures" : "Saját képek", format.format(szam.length) + (en ? " pictures" : " kép")]], szam);
         } finally {
           db.close();
         }
@@ -366,31 +364,18 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
       }
       const valasz = await fetch("../kepek/katalogus.json", { cache: "no-store" });
       if (!valasz.ok) throw new Error("Catalogue unavailable");
-      const kepek = await valasz.json();
-      const darab = { festett: 0, gepi: 0, kifesto: 0 };
-      for (const kep of kepek) {
-        const tipus = stilusa(kep);
-        if (Object.hasOwn(darab, tipus)) darab[tipus]++;
-      }
-      const adatok = osszefoglalo
-        ? [[festes, darab.festett], [gepi, darab.gepi], [en ? "Total" : "Összesen", darab.festett + darab.gepi]]
-        : [[null, darab[stilus]]];
-      sorok.replaceChildren(...adatok.map(([cimke, szam]) => {
-        const sor = document.createElement("div");
-        sor.className = "s";
-        if (cimke) {
-          const nev = document.createElement("span");
-          nev.textContent = cimke;
-          sor.append(nev);
-        }
-        const ertek = document.createElement("b");
-        ertek.textContent = format.format(szam) + (en ? (szam === 1 ? " picture" : " pictures") : " kép");
-        sor.append(ertek);
-        return sor;
-      }));
+      const kepek = await valasz.json();   // same list as the Képtár shows
+      sorKi([[en ? "Pictures" : "Képek", format.format(kepek.length) + (en ? " pictures" : " kép")]], kepek);
     } catch {
       sorok.textContent = en ? "Picture count unavailable." : "A darabszám most nem érhető el.";
     }
+  }
+
+  // rows: the total, then for each level how many of these pictures are fully put together
+  function sorKi(elso, kepek) {
+    const sor = (c, e) => { const d = document.createElement("div"); d.className = "s"; const n = document.createElement("span"); n.textContent = c; const b = document.createElement("b"); b.textContent = e; d.append(n, b); return d; };
+    sorok.replaceChildren(...elso.map(([c, e]) => sor(c, e)), ...KSZINTEK.map(([nev, o, s], i) =>
+      sor(`${nev} (${format.format(o * s)} ${en ? "pieces" : "darab"})`, `${kepek.filter(k => kSzazalek(k, i) >= .999).length} / ${kepek.length} ${en ? "done" : "kész"}`)));
   }
 
   let keres;
