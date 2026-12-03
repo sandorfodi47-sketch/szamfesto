@@ -22,7 +22,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 /* header shared by every screen: round back button, title on the teal ribbon */
 .fejlec{flex:0 0 auto;height:64px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;padding:0 10px}
 .fejlec h2{margin:0 auto;max-width:100%;text-align:center;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;
-  border-style:solid;border-width:15px 18px 16px;border-image:url(gui/fejlec_szalag.png) 36 43 38 43 fill;padding:0 10px;line-height:16px}
+  border-style:solid;border-width:12px 18px 13px;border-image:url(gui/fejlec_szalag.png) 36 43 38 43 fill;padding:0 10px;line-height:22px}
 .fejlec h2:empty{visibility:hidden}
 .fejlec .jobb{text-align:right;font-weight:800;font-size:16px;color:var(--teal)}
 .gomb{font:inherit;font-weight:800;border:0;border-radius:14px;background:var(--card);color:var(--ink);min-height:44px;padding:0 16px}
@@ -54,6 +54,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .kartya .feher{position:absolute;inset:0;background:#fff}
 .kartya .also{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;gap:4px;margin-top:6px}
 .kartya .nev{margin:0;text-align:center;font-weight:800;font-size:13px;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.kartya .also>div{display:contents}.kartya .also .nev{grid-column:1/-1;grid-row:1;padding:0 2px 2px;line-height:1.25}.kartya .also .all{grid-column:2;grid-row:2;margin:0}.kartya .also>:first-child{grid-column:1;grid-row:2}.kartya .also>:last-child{grid-column:3;grid-row:2}   /* the title gets the whole card width, the buttons and status go below it */
 .kartya .all{margin:2px 0 0;text-align:center;font-weight:800;font-size:12px;color:var(--teal)}
 .kartya .all.kesz{color:#2f7d4f}
 .kisgomb{width:34px;height:34px;border:0;border-radius:50%;padding:0;background:url(gui/vissza_gomb_alap.png) center/100% no-repeat;color:#fbf1df;font:italic 800 18px Georgia,serif;display:flex;align-items:center;justify-content:center}
@@ -282,14 +283,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 <section id="bolt" class="kepernyo">
   <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Bolt</h2><span class="jobb"><span class="erme-szaml"><img src="gui/bolt/erme.png?v=5" alt="Festékérme"><b class="ermeSzam">0</b><button class="lenyit" aria-label="Segítségek">▼</button></span></span></div>
   <div class="boltlista">
-    <div class="teszt-sav">🎉 Tesztidőszak: most minden kép ingyenes, nem kell érme</div>
-    <button class="premium hamarosan"><b>Prémium · 299 Ft/hó</b><span>Minden kép, korlátlan Saját kép, ajándékok, felhős mentés</span></button>
+    <div class="teszt-sav">🎉 Tesztidőszak: most minden kép ingyenes, nincs szükség érmére</div>
+    <button class="premium hamarosan"><b>Prémium · 299 Ft/hó</b><span>Minden kép, korlátlan saját kép, ajándékküldés és felhőmentés</span></button>
     <div class="bolt-cim" id="segitsegCim"><div><b>Segítségek</b><i>érméért</i></div></div>
     <button class="segitseg" data-fajta="seged" data-db="1" data-ar="1"><span class="ki">💡</span><span class="sz"><b>1 segéd</b><small>Egy képen kiemeli a kiválasztott szín mezőit, a kép végéig</small></span><span class="ar">1 <img src="gui/bolt/erme.png?v=5" alt=""></span></button>
     <button class="segitseg" data-fajta="seged" data-db="5" data-ar="4"><span class="ki">💡</span><span class="sz"><b>5 segéd</b><small>5 képhez</small></span><span class="ar">4 <img src="gui/bolt/erme.png?v=5" alt=""></span></button>
     <button class="segitseg" data-fajta="bomba" data-db="1" data-ar="3"><span class="ki">💣</span><span class="sz"><b>1 bomba</b><small>Becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek</small></span><span class="ar">3 <img src="gui/bolt/erme.png?v=5" alt=""></span></button>
-    <button class="segitseg" data-fajta="bomba" data-db="5" data-ar="12"><span class="ki">💣</span><span class="sz"><b>5 bomba</b></span><span class="ar">12 <img src="gui/bolt/erme.png?v=5" alt=""></span></button>
-    <div class="bolt-cim"><div><b>Festékérmék</b><i>sosem járnak le</i></div><button class="kisgomb info" id="boltInfo" aria-label="Információ az érmékről"></button></div>
+    <button class="segitseg" data-fajta="bomba" data-db="5" data-ar="12"><span class="ki">💣</span><span class="sz"><b>5 bomba</b><small>5 bombázáshoz</small></span><span class="ar">12 <img src="gui/bolt/erme.png?v=5" alt=""></span></button>
+    <div class="bolt-cim"><div><b>Festékérmék</b><i>soha nem járnak le</i></div><button class="kisgomb info" id="boltInfo" aria-label="Információ az érmékről"></button></div>
     <button class="csomag hamarosan"><img src="gui/bolt/99-tasak.png" alt="Tasak"><b>99</b><span>199 Ft</span></button>
     <button class="csomag hamarosan"><img src="gui/bolt/199-ladika.png" alt="Ládika"><b>199</b><span>349 Ft</span></button>
     <button class="csomag hamarosan"><img src="gui/bolt/499-rekesz.png" alt="Rekesz"><b>499</b><span>799 Ft</span></button>
@@ -306,7 +307,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
     <button class="ks-bolt" id="keszletBolt">Bolt › Segítségek</button>
   </div>
 <div class="uzenet" id="uzenet"></div>
-<script src="jatek.js?v=1796318235"></script>
+<script src="jatek.js?v=1796318438"></script>
 <dialog class="infolap darab-panel" id="kepDarabPanel" aria-labelledby="kepDarabCim">
   <h3 id="kepDarabCim"></h3>
   <div id="kepDarabSorok" aria-live="polite"></div>

@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796318235";
+const BUILD = "1796318438";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -36,11 +36,11 @@ const EN = {
   "Az ajándékokhoz és a barátokhoz adj meg egy becenevet.": "Choose a nickname for gifts and friends.",
   "Segítségek: 💡 Segéd (1-ért bekapcsolja a kiemelést egy képen, a kép végéig; alapból nincs kiemelés) és 💣 Bomba (becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek); a Boltban vehetők, az érme melletti ▼ fül mutatja, mennyi van; tesztidőszakban mindenki kap 3 segédet és 3 bombát": "Helpers: 💡 Helper (one turns on the highlight for a picture, until it's done; no highlight by default) and 💣 Bomb (it lands, and wherever it splashes the fields get coloured); buy them in the Shop, the ▼ next to the coins shows how many you have; everyone gets 3 helpers and 3 bombs during the test period",
   "Segítségek": "Helpers", "érméért": "for coins", "Segéd": "Helper", "Bomba": "Bomb", "Bolt › Segítségek": "Shop › Helpers",
-  "1 segéd": "1 helper", "5 segéd": "5 helpers", "1 bomba": "1 bomb", "5 bomba": "5 bombs", "5 képhez": "for 5 pictures",
+  "1 segéd": "1 helper", "5 segéd": "5 helpers", "1 bomba": "1 bomb", "5 bomba": "5 bombs", "5 képhez": "for 5 pictures", "5 bombázáshoz": "for 5 bomb drops", "5 alkalomra": "for 5 uses",
   "Egy képen kiemeli a kiválasztott szín mezőit, a kép végéig": "Highlights the chosen colour's fields on one picture, until it's done",
   "Becsapódik, és ahol szétfröccsen, ott a mezők kiszíneződnek": "It lands, and wherever it splashes the fields get coloured",
   "Segéd ✓": "Helper ✓", "A segéd már be van kapcsolva ezen a képen": "The helper is already on for this picture",
-  "Nincs segéded – Bolt › Segítségek": "No helpers left – Shop › Helpers", "Nincs bombád – Bolt › Segítségek": "No bombs left – Shop › Helpers",
+  "Elfogyott a segéded. Újat a Boltban vásárolhatsz.": "You're out of helpers. You can buy more in the Shop.", "Elfogyott a bombád. Újat a Boltban vásárolhatsz.": "You're out of bombs. You can buy more in the Shop.",
   "Segéd bekapcsolva ezen a képen 💡": "Helper on for this picture 💡", "Koppints oda, ahová a bomba essen": "Tap where the bomb should land",
   "Hangjelzések javítva: rossz mezőnél mindig a jelzőhang szól (nem fest ki helyette egy szomszéd mezőt), minden gomb koppint, a hangok már az első érintésre szólnak": "Sound signals fixed: a wrong field always plays its warning (it no longer paints a neighbouring field instead), every button taps, sounds play from the very first touch",
   // picture titles
@@ -181,16 +181,16 @@ const EN = {
   "Ez nem a jó jelszó.": "That's not the right password.", "Írd be a jelszót.": "Type the password.", "rossz jelszó": "wrong password", "🔒 Lezárás": "🔒 Lock",
   "Itt nem nyitható meg. Használd a nyilvános (https) linket.": "It can't be opened here. Use the public (https) link.",
   // shop
-  "🎉 Tesztidőszak: most minden kép ingyenes, nem kell érme": "🎉 Test period: every picture is free now, no coins needed",
-  "Prémium · 299 Ft/hó": "Premium · 299 Ft/month", "Minden kép, korlátlan Saját kép, ajándékok, felhős mentés": "Every picture, unlimited My pictures, gifts, cloud save",
-  "sosem járnak le": "never expire", "Könnyű kép 5 · Közepes 10 · Nehéz 15 érme": "Easy picture 5 · Medium 10 · Hard 15 coins",
-  "Hamarosan! A fizetés még nincs bekötve.": "Coming soon! Payment isn't connected yet.",
+  "🎉 Tesztidőszak: most minden kép ingyenes, nincs szükség érmére": "🎉 Test period: every picture is free now, no coins needed",
+  "Prémium · 299 Ft/hó": "Premium · 299 Ft/month", "Minden kép, korlátlan saját kép, ajándékküldés és felhőmentés": "Every picture, unlimited own pictures, gift sending and cloud save",
+  "soha nem járnak le": "never expire", "Könnyű kép 5 · Közepes 10 · Nehéz 15 érme": "Easy picture 5 · Medium 10 · Hard 15 coins",
+  "Hamarosan! A vásárlás még nem érhető el.": "Coming soon! Purchases aren't available yet.",
   "Tasak": "Pouch", "Ládika": "Chest", "Rekesz": "Crate", "Hordó": "Barrel",
-  "Mire jó a festékérme?": "What are paint coins for?", "Zárolt képek feloldására a Képtárban.": "To unlock locked pictures in the Gallery.",
-  "Mennyibe kerül egy kép?": "How much is a picture?", "Könnyű 5 · Közepes 10 · Nehéz 15 érme": "Easy 5 · Medium 10 · Hard 15 coins",
-  "Lejár?": "Do they expire?", "Soha, a megvett érme a tiéd marad.": "Never, the coins you buy stay yours.",
-  "Prémium (299 Ft/hó)": "Premium (299 Ft/month)", "Minden kép érmék nélkül is elérhető.": "Every picture is available without coins.",
-  "Hogyan fizetek?": "How do I pay?", "Egyszeri vásárlás, nincs előfizetés. Telefonon App Store / Google Play, weben biztonságos kártyás fizetés.": "One-time purchase, no subscription. App Store / Google Play on phones, secure card payment on the web.",
+  "Mire jó a festékérme?": "What are paint coins for?", "A zárolt képek feloldására a Képtárban, és segítségek vásárlására a Boltban.": "To unlock locked pictures in the Gallery and to buy helpers in the Shop.",
+  "Mennyibe kerül egy kép feloldása?": "How much does it cost to unlock a picture?", "Könnyű 5 · Közepes 10 · Nehéz 15 érme": "Easy 5 · Medium 10 · Hard 15 coins",
+  "Lejárnak az érmék?": "Do coins expire?", "Soha. A megvásárolt érmék a tieid maradnak.": "Never. The coins you buy stay yours.",
+  "Prémium (299 Ft/hó)": "Premium (299 Ft/month)", "Havi előfizetés: minden kép érmék nélkül is elérhető. Bármikor lemondható.": "Monthly subscription: every picture is available without coins. Cancel any time.",
+  "Hogyan fizethetek?": "How can I pay?", "Az érmecsomagok egyszeri vásárlások, nem előfizetések. Telefonon az App Store-ban vagy a Google Playen, weben biztonságos bankkártyás fizetéssel.": "Coin packs are one-time purchases, not subscriptions. On phones through the App Store or Google Play, on the web with secure card payment.",
   // styles
   "Festés": "Painting", "Gépi festés": "Machine painting", "Színezés": "Colouring",
   // version history
@@ -214,7 +214,7 @@ const EN = {
 };
 const EN_MINTA = [
   [/^(.+) ajándékot küldött$/, "$1 sent you a gift"], [/^(.+) elfogadta a barátkérésed 🎉$/, "$1 accepted your friend request 🎉"], [/^Becenév: (.*)$/, "Nickname: $1"], [/^(.+) küldte · „(.+)”$/, "From $1 · “$2”"],
-  [/^Nincs elég festékérméd \((\d+) kell\)$/, "Not enough paint coins ($1 needed)"], [/^\+(\d+) segéd 💡$/, "+$1 helper 💡"], [/^\+(\d+) bomba 💣$/, "+$1 bomb 💣"],
+  [/^Nincs elég festékérméd \((\d+) kell\)\. Festékérmét hamarosan a Boltban vásárolhatsz\.$/, "Not enough paint coins ($1 needed). You'll soon be able to buy them in the Shop."], [/^Megvásároltad: (\d+) Szám segítség$/, "Purchased: $1 Number helper(s)"], [/^Megvásároltad: (\d+) Kép segítség$/, "Purchased: $1 Picture helper(s)"], [/^(\d+) festékérme levonva$/, "$1 paint coin(s) deducted"], [/^Elfogyott a (Szám|Kép) segítséged, és nincs elég festékérméd \((\d+) kell\)\. A Boltban vásárolhatsz\.$/, "You're out of $1 helpers and don't have enough paint coins ($2 needed). You can buy more in the Shop."], [/^Megvásároltad: (\d+) segéd 💡$/, "Purchased: $1 helper(s) 💡"], [/^Megvásároltad: (\d+) bomba 💣$/, "Purchased: $1 bomb(s) 💣"],
   [/^(\d+) mező$/, "$1 fields"], [/^(\d+) szín$/, "$1 colours"], [/^Ez a (\d+)\. szín mezője$/, "This field is colour $1"],
   [/^Saját kép (\d+)$/, "My picture $1"], [/^Hiba a betöltésnél: (.*)$/, "Loading error: $1"],
   [/^Mezők összevonása… (.*)$/, "Merging fields… $1"], [/^Színek kiosztása… (.*)$/, "Assigning colours… $1"],
@@ -317,8 +317,8 @@ function adminPanel() {
 $("#keszletBolt").onclick = () => { $("#keszletLap").hidden = true; mutat("bolt"); setTimeout(() => { const c = $("#segitsegCim"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50); };
 document.querySelectorAll(".segitseg").forEach(b => b.onclick = () => {
   const ar = +b.dataset.ar, db = +b.dataset.db, f = b.dataset.fajta;
-  if (KESZLET.get("erme") < ar) { uzen(`Nincs elég festékérméd (${ar} kell)`); return; }
-  KESZLET.add("erme", -ar); KESZLET.add(f, db); hang("erme", .7); uzen(f === "kszam" ? `+${db} Szám 🔢` : `+${db} Kép 🖼️`);
+  if (KESZLET.get("erme") < ar) { uzen(`Nincs elég festékérméd (${ar} kell). Festékérmét hamarosan a Boltban vásárolhatsz.`); return; }
+  KESZLET.add("erme", -ar); KESZLET.add(f, db); hang("erme", .7); uzen(f === "kszam" ? `Megvásároltad: ${db} Szám segítség` : `Megvásároltad: ${db} Kép segítség`);
 });
 setTimeout(keszletFrissit);   // after the inventory below is defined
 // tab rows: drag sideways with the mouse too (fingers can already swipe)
@@ -991,6 +991,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.0", "2026.12.03.", [
+    ["21:10", "A vásárlási és bolti szövegek átfogalmazva, pontosabban és udvariasabban; a képek címei a kártyán teljes szélességben, nem vágódnak le; a fejléc címének alsó betűszárai (g, j, y) is látszanak"],
     ["20:45", "Ha a festő és a kirakó két lapon egyszerre van nyitva, az érmék száma mindkettőben azonnal frissül"],
     ["20:30", "Az „i” gombok szintenként mutatják, hány képet raktál már ki; a panel Bezárás gombja ráhúzva is látszik"],
     ["20:10", "Az érmeszámláló a lenyíló segítséglistával most minden képernyőn jobb fent látszik, mint a menüben; a haladás a kép alá került"],
@@ -1015,15 +1016,15 @@ $("#menuSajat").onclick = () => mutat("sajat");
 function sajatOldal() { const r = $("#sajatRacs"); r.innerHTML = ""; sajatRajzol(r); }
 
 // ------------------------------------------------------------ shop (prototype: nothing is charged yet)
-document.addEventListener("click", e => { if (e.target.closest(".hamarosan")) uzen("Hamarosan! A fizetés még nincs bekötve."); });
+document.addEventListener("click", e => { if (e.target.closest(".hamarosan")) uzen("Hamarosan! A vásárlás még nem érhető el."); });
 $("#boltInfo").onclick = () => {
   const f = document.createElement("div"); f.className = "fatyol2";
   f.innerHTML = `<div class="infolap"><h3>Információ</h3>` +
-    `<div class="s"><span>Mire jó a festékérme?</span></div><p class="bolt-p">Zárolt képek feloldására a Képtárban.</p>` +
-    `<div class="s"><span>Mennyibe kerül egy kép?</span></div><p class="bolt-p">Könnyű 5 · Közepes 10 · Nehéz 15 érme</p>` +
-    `<div class="s"><span>Lejár?</span></div><p class="bolt-p">Soha, a megvett érme a tiéd marad.</p>` +
-    `<div class="s"><span>Hogyan fizetek?</span></div><p class="bolt-p">Egyszeri vásárlás, nincs előfizetés. Telefonon App Store / Google Play, weben biztonságos kártyás fizetés.</p>` +
-    `<div class="s"><span>Prémium (299 Ft/hó)</span></div><p class="bolt-p">Minden kép érmék nélkül is elérhető.</p>` +
+    `<div class="s"><span>Mire jó a festékérme?</span></div><p class="bolt-p">A zárolt képek feloldására a Képtárban, és segítségek vásárlására a Boltban.</p>` +
+    `<div class="s"><span>Mennyibe kerül egy kép feloldása?</span></div><p class="bolt-p">Könnyű 5 · Közepes 10 · Nehéz 15 érme</p>` +
+    `<div class="s"><span>Lejárnak az érmék?</span></div><p class="bolt-p">Soha. A megvásárolt érmék a tieid maradnak.</p>` +
+    `<div class="s"><span>Hogyan fizethetek?</span></div><p class="bolt-p">Az érmecsomagok egyszeri vásárlások, nem előfizetések. Telefonon az App Store-ban vagy a Google Playen, weben biztonságos bankkártyás fizetéssel.</p>` +
+    `<div class="s"><span>Prémium (299 Ft/hó)</span></div><p class="bolt-p">Havi előfizetés: minden kép érmék nélkül is elérhető. Bármikor lemondható.</p>` +
     `<button class="gomb k-masod">Bezárás</button></div>`;
   f.onclick = e => { if (e.target === f || e.target.closest(".gomb")) f.remove(); };
   document.body.appendChild(f);
@@ -1114,11 +1115,11 @@ const festo = (() => {
   function segit(fajta, kulcs, ar, db) {
     if (!J || !L) return;
     const van = KESZLET.get(kulcs) > 0;
-    if (!van && KESZLET.get("erme") < ar) { uzen(`Nincs több ${fajta === "szam" ? "Szám" : "Kép"} segítséged – a Boltban vásárolhatsz (${ar} érme)`); return; }
+    if (!van && KESZLET.get("erme") < ar) { uzen(`Elfogyott a ${fajta === "szam" ? "Szám" : "Kép"} segítséged, és nincs elég festékérméd (${ar} kell). A Boltban vásárolhatsz.`); return; }
     const { rek } = talcaMeret(), i0 = Math.max(0, Math.floor((J.tx - 8) / rek)), i1 = Math.min(J.talca.length, Math.ceil((J.tx + L.W) / rek));
     const sor = [...J.talca.slice(i0, i1), ...J.talca.slice(0, i0), ...J.talca.slice(i1)].filter(id => !J.mutat.has(id)).slice(0, db);
     if (!sor.length) { uzen("Nincs több darab"); return; }
-    if (van) KESZLET.add(kulcs, -1); else { KESZLET.add("erme", -ar); uzen(`−${ar} érme`); } hang("erme", .7);
+    if (van) KESZLET.add(kulcs, -1); else { KESZLET.add("erme", -ar); uzen(`${ar} festékérme levonva`); } hang("erme", .7);
     for (const id of sor) J.mutat.set(id, fajta);
     const d = J.darabok[sor[0]], V = J.V, x = V.x + (d.x0 + d.kx) * V.z, y = V.y + (d.y0 + d.ky) * V.z;   // bring its place into view
     if (x < 20 || x > L.W - 20 || y < 20 || y > L.talcaY - 20) { V.x += L.W / 2 - x; V.y += L.talcaY / 2 - y; korlat(); }
