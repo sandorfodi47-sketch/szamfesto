@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796231852";
+const BUILD = "1796313036";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -995,6 +995,9 @@ function sajatRajzol(racs) {
 // ------------------------------------------------------------ version history (one version per day, newest first;
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
+  ["v1.4", "2026.12.03.", [
+    ["16:50", "Telefonos alkalmazás (Unity): Saját képek – fotó kiválasztása a galériából, átalakítás festendő képpé (Könnyű/Közepes/Nehéz, arcok részletesebben), festés, küldés ajándékba és törlés"],
+  ]],
   ["v1.3", "2026.12.02.", [
     ["18:10", "Telefonos alkalmazás (Unity): Ajándékok és Barátok – barátkód, barát hozzáadása, barátkérések, kapott ajándék kibontása, festése és törlése, piros pötty az új ajándékra"],
     ["17:40", "Javítás: az Ajándékok csempén nem látszik üres piros pötty, ha nincs új ajándék; a Saját képek darabszáma nem számolja bele a kapott ajándékokat"],
