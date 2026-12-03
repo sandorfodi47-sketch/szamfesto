@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796319601";
+const BUILD = "1796319854";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -998,6 +998,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.0", "2026.12.03.", [
+    ["22:50", "Illesztőfülek: a szabálytalan darabok között klasszikus kerek fülek és a hozzájuk illő mélyedések vannak, mint egy igazi kirakón"],
     ["22:20", "Saját képek: a fotóból pár másodperc alatt kirakós lesz, nem kell átalakításra várni; a nehézség-fülek itt is ott vannak; ajándékba küldhető és kapható kirakós kép (🧩 Kirakom!), a festős ajándékok is kirakhatók"],
     ["21:50", "Új, kellemesebb illesztéshang: igazi kirakódarabok halk koppanása"],
     ["21:30", "Egérrel a megfogott darab közepe a mutató alatt van (ujjal továbbra is kicsit fölötte, hogy látsszon)"],
@@ -1141,6 +1142,42 @@ const festo = (() => {
     const su = fu * fu * (3 - 2 * fu), sv = fv * fv * (3 - 2 * fv), a = (j + 1) * W + i + 1;
     return (Z[a] * (1 - su) + Z[a + 1] * su) * (1 - sv) + (Z[a + W] * (1 - su) + Z[a + W + 1] * su) * sv;
   }
+  // classic jigsaw knobs: on every long enough shared edge one piece gets a round tab (with a narrower neck) that
+  // sits in a matching hollow of its neighbour; the side is chosen by the seed, and a tab that would reach into a
+  // third piece or off the board is tried the other way round or left out
+  function fulek(lab, BW, BH, cw, ch) {
+    const P = J.darabok.length, el = new Map(), cx = new Float64Array(P), cy = new Float64Array(P), cn = new Float64Array(P);
+    for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) {
+      const a = lab[y * BW + x]; cx[a] += x; cy[a] += y; cn[a]++;
+      for (const q of [x < BW - 1 ? lab[y * BW + x + 1] : a, y < BH - 1 ? lab[(y + 1) * BW + x] : a]) {
+        if (q === a) continue; const k = Math.min(a, q) * P + Math.max(a, q); let e = el.get(k); if (!e) el.set(k, e = { sx: 0, sy: 0, n: 0, px: [] });
+        e.sx += x; e.sy += y; e.n++; if (e.n % 3 === 0) e.px.push(x, y);
+      }
+    }
+    const m = Math.min(cw, ch), rnd = rnd32(J.seed ^ 0x5bd1e995), jelolt = [];
+    for (const [k, e] of [...el].sort((a, b) => a[0] - b[0])) {
+      if (e.n < m * .55) continue;
+      const a = Math.floor(k / P), b = k % P, ex = e.sx / e.n, ey = e.sy / e.n;
+      let Mx = ex, My = ey, be = 1e18;   // the edge point nearest the middle of the shared edge
+      for (let i = 0; i < e.px.length; i += 2) { const d = (e.px[i] - ex) ** 2 + (e.px[i + 1] - ey) ** 2; if (d < be) { be = d; Mx = e.px[i]; My = e.px[i + 1]; } }
+      const r = Math.min(m * .15, e.n * .2), elso = rnd() < .5;
+      for (const [f, t] of elso ? [[a, b], [b, a]] : [[b, a], [a, b]]) {
+        let nx = cx[t] / cn[t] - cx[f] / cn[f], ny = cy[t] / cn[t] - cy[f] / cn[f]; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+        const Cx = Mx + nx * r * 1.05, Cy = My + ny * r * 1.05, R = r * 1.1;
+        const x0 = Math.floor(Math.min(Mx, Cx) - R - 2), x1 = Math.ceil(Math.max(Mx, Cx) + R + 2), y0 = Math.floor(Math.min(My, Cy) - R - 2), y1 = Math.ceil(Math.max(My, Cy) + R + 2);
+        if (x0 < 1 || y0 < 1 || x1 > BW - 2 || y1 > BH - 2) continue;
+        const pix = []; let idegen = 0;
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+          const dx = x - Mx, dy = y - My, along = dx * nx + dy * ny, side = Math.abs(dx * -ny + dy * nx);
+          const fej = (x - Cx) ** 2 + (y - Cy) ** 2 <= r * r, nyak = along > -r * .35 && along < r * 1.05 && side < r * .55;
+          if (!fej && !nyak) continue;
+          const l = lab[y * BW + x]; if (l === t) pix.push(y * BW + x); else if (l !== f) idegen++;
+        }
+        if (idegen > pix.length * .02 || pix.length < r * r) continue;
+        for (const p of pix) lab[p] = f; jelolt.push(t); break;
+      }
+    }
+  }
   function felvag() {
     const img = J.img, sk = Math.min(1, 1600 / Math.max(img.width, img.height));
     const BW = Math.round(img.width * sk), BH = Math.round(img.height * sk), O = J.O, S = J.S, cw = BW / O, ch = BH / S, N = BW * BH;
@@ -1159,7 +1196,7 @@ const festo = (() => {
     }
     // tiny cut-off islands join the piece around them, so every piece is one solid shape
     const latott = new Uint8Array(N), sor = new Int32Array(N), kicsi = cw * ch * .25;
-    for (let p0 = 0; p0 < N; p0++) {
+    const szigetek = () => { latott.fill(0); for (let p0 = 0; p0 < N; p0++) {
       if (latott[p0]) continue;
       const id = lab[p0]; let n = 0, h = 0, uj = -1; sor[n++] = p0; latott[p0] = 1;
       while (h < n) {
@@ -1170,7 +1207,8 @@ const festo = (() => {
         if (p < N - BW) { const q = p + BW; if (lab[q] === id) { if (!latott[q]) { latott[q] = 1; sor[n++] = q; } } else uj = lab[q]; }
       }
       if (n < kicsi && uj >= 0) for (let i = 0; i < n; i++) lab[sor[i]] = uj;
-    }
+    } };
+    szigetek(); fulek(lab, BW, BH, cw, ch); szigetek();
     const kc = document.createElement("canvas"); kc.width = BW; kc.height = BH;
     const kg = kc.getContext("2d", { willReadFrequently: true }); kg.drawImage(img, 0, 0, BW, BH);
     const px = kg.getImageData(0, 0, BW, BH).data;
