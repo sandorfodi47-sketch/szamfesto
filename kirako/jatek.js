@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796316730";
+const BUILD = "1796316981";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -318,7 +318,7 @@ $("#keszletBolt").onclick = () => { $("#keszletLap").hidden = true; mutat("bolt"
 document.querySelectorAll(".segitseg").forEach(b => b.onclick = () => {
   const ar = +b.dataset.ar, db = +b.dataset.db, f = b.dataset.fajta;
   if (KESZLET.get("erme") < ar) { uzen(`Nincs elég festékérméd (${ar} kell)`); return; }
-  KESZLET.add("erme", -ar); KESZLET.add(f, db); hang("erme", .7); uzen(f === "seged" ? `+${db} segéd 💡` : `+${db} bomba 💣`);
+  KESZLET.add("erme", -ar); KESZLET.add(f, db); hang("erme", .7); uzen(f === "kszam" ? `+${db} Szám 🔢` : `+${db} Kép 🖼️`);
 });
 setTimeout(keszletFrissit);   // after the inventory below is defined
 // tab rows: drag sideways with the mouse too (fingers can already swipe)
@@ -335,11 +335,14 @@ const KESZLET = {
   get(k) { try { return +(localStorage.getItem("k_" + k) || 0); } catch (e) { return 0; } },
   add(k, d) { try { localStorage.setItem("k_" + k, Math.max(0, this.get(k) + d)); } catch (e) {} keszletFrissit(); },
 };
+try { if (!localStorage.getItem("k_ajandek_kirako")) { localStorage.setItem("k_ajandek_kirako", "1"); localStorage.setItem("k_kszam", "3"); localStorage.setItem("k_kkep", "3"); } } catch (e) {}   // jigsaw helpers: welcome gift
 try { if (!localStorage.getItem("k_ajandek")) { localStorage.setItem("k_ajandek", "1"); localStorage.setItem("k_seged", "3"); localStorage.setItem("k_bomba", "3"); } } catch (e) {}   // test period gift
 function keszletFrissit() {
   document.querySelectorAll(".ermeSzam").forEach(e => { e.textContent = KESZLET.get("erme"); });
   document.querySelectorAll(".dbSeged").forEach(e => { e.textContent = KESZLET.get("seged"); });
   document.querySelectorAll(".dbBomba").forEach(e => { e.textContent = KESZLET.get("bomba"); });
+  document.querySelectorAll(".dbKszam").forEach(e => { e.textContent = KESZLET.get("kszam"); });
+  document.querySelectorAll(".dbKkep").forEach(e => { e.textContent = KESZLET.get("kkep"); });
 }
 function uzen(s) { const u = $("#uzenet"); u.textContent = s; u.classList.add("lat"); clearTimeout(uzen.t); uzen.t = setTimeout(() => u.classList.remove("lat"), 1600); }
 
@@ -987,6 +990,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.0", "2026.12.03.", [
+    ["19:40", "A Szám és a Kép segítség úgy működik, mint a Számfestő segédje: gombjukon látszik, hány van, mellettük az érmék száma; a Boltban vehetők (1 Szám 1 érme, 1 Kép 3 érme), kezdésnek 3+3 ajándék"],
     ["19:20", "Saját illesztéshang: halk fa-klikk, amikor a darab a helyére pattan (festés hang helyett)"],
     ["19:00", "Megszületett a Darabokra bontva, a Színekre bontva testvérjátéka: ugyanazok a képek, menü, érmék és beállítások, de festés helyett kirakás. Szabálytalan alakú darabok, 5 szint (Gyerek 24, Könnyű 108, Közepes 300, Nehéz 588, Mester 1008 darab), két ujjas nagyítás, tálca a darabokkal, mentés képenként és szintenként. Segítség érméért: Szám (1 érme, 1 darab), Kép (3 érme, 3 darab helye)"],
   ]],
@@ -1065,10 +1069,13 @@ const festo = (() => {
 
   function nyit(kep) {
     mutat("festo"); $("#festoCim").textContent = kep.cim || ""; $("#szazalek").textContent = "";
-    const p = $("#paletta"); p.innerHTML = `<button class="gomb k-masod k-seg" data-f="szam">Szám <span class="ar">1${ERME}</span></button>` +
-      `<button class="gomb k-masod k-seg" data-f="kep">Kép <span class="ar">3${ERME}</span></button>`;
-    p.querySelector('[data-f="szam"]').onclick = () => segit("szam", 1, 1);
-    p.querySelector('[data-f="kep"]').onclick = () => segit("kep", 3, 3);
+    let es = $("#eszkozok"); if (!es) { es = document.createElement("div"); es.id = "eszkozok"; $("#paletta").before(es); }
+    es.innerHTML = `<span class="eszk erme erme-szaml">${ERME}<b class="ermeSzam">0</b></span>` +
+      `<button class="eszk" data-f="szam"><span>🔢</span>Szám <b class="dbKszam">0</b></button>` +
+      `<button class="eszk" data-f="kep"><span>🖼️</span>Kép <b class="dbKkep">0</b></button>`;
+    es.querySelector('[data-f="szam"]').onclick = () => segit("szam", "kszam", 1, 1);
+    es.querySelector('[data-f="kep"]').onclick = () => segit("kep", "kkep", 3, 3);
+    keszletFrissit();
     J = null; L = null; const sajat = ++nyitas;
     requestAnimationFrame(() => kiir("Darabokra vágom…"));
     const sz = kSzint, [, O, S] = KSZINTEK[sz], kulcs = kKulcs(kep, sz);
@@ -1099,13 +1106,15 @@ const festo = (() => {
   function allapotKi() { const db = J.darabok.filter(d => d.helyen).length; $("#szazalek").textContent = `${db}/${J.darabok.length}`; }
 
   // a helper shows only a few pieces: Szám (1 coin) = 1 piece numbered on the tray and on its place, Kép (3 coins) = 3 places get their picture
-  function segit(fajta, ar, db) {
+  // uses one from the stock; with none left it costs coins (Szám 1, Kép 3), like buying it in the shop
+  function segit(fajta, kulcs, ar, db) {
     if (!J || !L) return;
-    if (KESZLET.get("erme") < ar) { uzen(`Nincs elég festékérméd (${ar} kell)`); return; }
+    const van = KESZLET.get(kulcs) > 0;
+    if (!van && KESZLET.get("erme") < ar) { uzen(`Nincs több ${fajta === "szam" ? "Szám" : "Kép"} segítséged – a Boltban vehetsz (${ar} érme)`); return; }
     const { rek } = talcaMeret(), i0 = Math.max(0, Math.floor((J.tx - 8) / rek)), i1 = Math.min(J.talca.length, Math.ceil((J.tx + L.W) / rek));
     const sor = [...J.talca.slice(i0, i1), ...J.talca.slice(0, i0), ...J.talca.slice(i1)].filter(id => !J.mutat.has(id)).slice(0, db);
     if (!sor.length) { uzen("Nincs több darab"); return; }
-    KESZLET.add("erme", -ar); hang("erme", .7);
+    if (van) KESZLET.add(kulcs, -1); else { KESZLET.add("erme", -ar); uzen(`−${ar} érme`); } hang("erme", .7);
     for (const id of sor) J.mutat.set(id, fajta);
     const d = J.darabok[sor[0]], V = J.V, x = V.x + (d.x0 + d.kx) * V.z, y = V.y + (d.y0 + d.ky) * V.z;   // bring its place into view
     if (x < 20 || x > L.W - 20 || y < 20 || y > L.talcaY - 20) { V.x += L.W / 2 - x; V.y += L.talcaY / 2 - y; korlat(); }
