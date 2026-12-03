@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796319854";
+const BUILD = "1796319971";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -998,6 +998,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.0", "2026.12.03.", [
+    ["23:00", "Egységes betűméretek: a feliratok 3 méretet használnak (kis felirat, szöveg, cím), mindkét játékban ugyanúgy"],
     ["22:50", "Illesztőfülek: a szabálytalan darabok között klasszikus kerek fülek és a hozzájuk illő mélyedések vannak, mint egy igazi kirakón"],
     ["22:20", "Saját képek: a fotóból pár másodperc alatt kirakós lesz, nem kell átalakításra várni; a nehézség-fülek itt is ott vannak; ajándékba küldhető és kapható kirakós kép (🧩 Kirakom!), a festős ajándékok is kirakhatók"],
     ["21:50", "Új, kellemesebb illesztéshang: igazi kirakódarabok halk koppanása"],
