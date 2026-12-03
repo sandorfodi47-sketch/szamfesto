@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f5eadc">
+<title>Falatokra bontva 3D – prototípus</title>
+<style>
+:root{--bg:#f5eadc;--ink:#263b35;--teal:#225c55;--card:#fbf1df;--accent:#e2a94b;--line:#e3d2b6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:14px;overflow:hidden;touch-action:none}
+#app{max-width:480px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 6px env(safe-area-inset-bottom)}
+#fej{display:flex;align-items:center;gap:8px;padding:6px 2px;flex:none}
+#morzsi{width:44px;height:44px;flex:none}
+#cim{flex:1;min-width:0}
+#cim b{font-size:18px;color:var(--teal);display:block;line-height:1.1}
+#sav{position:relative;height:14px;background:#e6d8c2;border-radius:8px;border:2px solid var(--teal);margin-top:4px}
+#savtolt{height:100%;width:0;background:linear-gradient(#f3c55f,var(--accent));border-radius:6px;transition:width .25s}
+.kor{width:40px;height:40px;border-radius:50%;border:0;background:var(--teal);color:#fff;font:bold 18px/40px Georgia,serif;padding:0;box-shadow:0 2px 0 #163e39;cursor:pointer;flex:none}
+#vaszon{flex:1;min-height:0;position:relative;border-radius:16px;overflow:hidden}
+#vaszon canvas{display:block;width:100%;height:100%;touch-action:none}
+#helyfelirat{text-align:center;color:#6f7d77;font-size:14px;margin-top:4px}
+#helyek{display:flex;justify-content:center;gap:6px;padding:2px 0 6px;flex:none}
+.hely{width:58px;height:58px;border-radius:12px;background:#efe3cd;border:2px solid var(--line);position:relative;padding:0}
+#boly{flex:none;height:150px;position:relative;display:flex;justify-content:space-around;padding:10px 4px 0;border-radius:60% 60% 0 0/40% 40% 0 0;background:radial-gradient(circle at 30% 40%,#d3a06f,#b9845a 70%)}
+.oszlop{width:24%;display:flex;flex-direction:column;align-items:center}
+.kartya{position:relative;border-radius:50%;background:var(--card);border:3px solid;padding:0;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.kartya canvas{width:100%;height:100%;display:block}
+.kartya i{position:absolute;right:-6px;bottom:-4px;color:#fff;font-style:normal;font-size:14px;font-weight:bold;border-radius:50%;min-width:26px;height:26px;line-height:22px;text-align:center;border:2px solid #fff}
+.nagy{width:62px;height:62px}
+.hely .kartya{width:52px;height:52px;margin:1px}
+.kicsik{display:flex;gap:6px;margin-top:8px}
+.kicsi{width:28px;height:28px;border-radius:50%;color:#fff;font-size:14px;font-weight:bold;line-height:24px;text-align:center;border:2px solid #fbf1df}
+.tobb{color:#5a3520;font-size:14px;margin-top:2px}
+.lyuk{width:36px;height:20px;border-radius:50%;background:#7e4f2f;margin-top:20px}
+#fedo{position:fixed;inset:0;background:rgba(38,59,53,.55);display:none;align-items:center;justify-content:center;z-index:20}
+#fedo.lat{display:flex}
+#ablak{background:var(--card);border:3px solid var(--teal);border-radius:18px;padding:16px 18px;max-width:350px;width:90%;text-align:center;box-shadow:0 6px 0 #163e39}
+#ablak h2{font-size:24px;margin:0 0 8px;color:var(--teal);font-weight:bold}
+#ablak p{margin:6px 0;font-size:14px;line-height:1.4}
+#ablak canvas{display:block;margin:6px auto;border-radius:10px;border:3px solid var(--accent);max-width:100%}
+.gomb{background:var(--teal);color:#fff;border:0;border-radius:14px;font:inherit;font-size:18px;padding:9px 24px;margin-top:10px;box-shadow:0 3px 0 #163e39;cursor:pointer}
+#ermedoboz{display:flex;align-items:center;gap:4px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:2px 8px 2px 4px;flex:none}
+#ermedoboz b{font-size:14px}
+.ermejel{display:inline-block;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe08a,#e2a94b 60%,#b9802c);border:2px solid #b9802c;vertical-align:middle}
+.gomb.masod{background:var(--card);color:var(--teal);border:2px solid var(--teal);box-shadow:0 3px 0 #163e39;margin-left:6px}
+.csillagok{font-size:24px;letter-spacing:6px;margin:2px 0 4px}
+.csillagok b{color:#f2b630;text-shadow:0 0 6px #ffe39a}
+.csillagok s{color:#d8cbb4;text-decoration:none}
+.nyeremeny{font-size:18px;font-weight:bold;color:var(--teal)}
+.palyalista{display:flex;flex-direction:column;gap:8px;margin:8px 0;max-height:60vh;overflow:auto}
+.palyakartya{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:10px;background:#fff8ec;border:2px solid var(--line);border-radius:14px;padding:6px 10px;font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer}
+.palyakartya b{font-size:14px}
+.palyakartya.zart{opacity:.55;cursor:default}
+.kepkeret{width:64px;height:44px;border-radius:8px;border:2px solid var(--accent);background:#efe3cd;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:18px;color:var(--teal)}
+.kiscs{color:#e2a94b;font-size:14px}
+.konfetti{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.konfetti i{position:absolute;top:-12px;width:9px;height:13px;border-radius:2px;animation:hull linear forwards}
+@keyframes hull{to{transform:translateY(105vh) rotate(720deg)}}
+#tolt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--teal);font-size:18px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="app">
+  <div id="fej">
+    <canvas id="morzsi" width="88" height="88"></canvas>
+    <div id="cim"><b>Piknik, 1. pálya</b><div id="sav"><div id="savtolt"></div></div></div>
+    <div id="ermedoboz"><span class="ermejel"></span><b id="erme">0</b></div>
+    <button class="kor" id="menu" title="Pályák és album">☰</button>
+    <button class="kor" id="ujra" title="Újrakezdés">↻</button>
+    <button class="kor" id="nemit" title="Hang">🔊</button>
+  </div>
+  <div id="vaszon"><div id="tolt">Töltöm a pikniket…</div></div>
+  <div id="helyfelirat">Várakozóhelyek</div>
+  <div id="helyek"></div>
+  <div id="boly"></div>
+</div>
+<div id="fedo"><div id="ablak"></div></div>
+<script type="module" src="jatek3d.js?v=11"></script>
+</body>
+</html>

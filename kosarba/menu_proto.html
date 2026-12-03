@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Kosárba vele! – standválasztó (prototípus)</title>
+<style>
+:root{--bg:#f5eadc;--ink:#263b35;--teal:#225c55;--card:#fbf1df;--accent:#e2a94b;--muted:#6f7d77;--line:#e3d2b6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:16px}
+#app{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+/* felső sáv */
+#fej{display:grid!important;grid-template-columns:1fr auto 1fr;display:flex;align-items:center;justify-content:space-between;margin:10px 0 4px;background:var(--teal);border-radius:14px;padding:6px 10px 6px 14px;box-shadow:0 3px 0 #163e39;color:#fff}
+#vissza{justify-self:end;width:36px;height:36px;border-radius:50%;border:0;background:#fbf1df;color:var(--teal);font:bold 26px/32px Georgia,serif;padding:0 0 4px;cursor:pointer;flex:none}
+#fej h1{font-size:20px;margin:0;text-align:center;grid-column:2}
+#erme{justify-self:start;display:flex;align-items:center;gap:6px;background:#fbf1df;color:var(--ink);border-radius:20px;padding:3px 12px 3px 4px;font-size:20px;font-weight:bold}
+.penz{width:26px;height:26px}
+#alcim{text-align:center;font-size:16px;color:var(--muted);margin:14px 0 6px}
+/* standok */
+#standok{display:grid;grid-template-columns:1fr 1fr;gap:22px 16px;padding:8px 4px 20px}
+.stand{cursor:pointer;display:flex;flex-direction:column;align-items:center;transition:transform .12s}
+.stand:active{transform:scale(.96)}
+.bodé{position:relative;width:100%;aspect-ratio:366/400}
+.bodé>img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 3px rgba(60,30,10,.3))}
+.ponyva{position:absolute;left:0;right:0;top:0;height:22%;background:repeating-linear-gradient(90deg,var(--sz) 0 20%,#fffaf0 20% 40%)}
+.ponyva::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:10px;
+  background:radial-gradient(circle at 10% 0,var(--sz) 9px,transparent 10px) 0 0/40% 10px repeat-x,radial-gradient(circle at 60% 0,#fffaf0 9px,transparent 10px) 0 0/40% 10px repeat-x}
+.tabla{position:absolute;left:50%;top:27%;transform:translateX(-50%);background:var(--sz);color:#fff;font-size:13px;font-weight:bold;padding:2px 10px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.aru{position:absolute;left:6%;right:6%;bottom:17%;height:44%}
+.aru img{position:absolute;width:44%;filter:drop-shadow(0 2px 1px rgba(60,30,10,.35))}
+.aru img:nth-child(1){left:2%;bottom:30%;transform:rotate(-10deg)}
+.aru img:nth-child(2){right:2%;bottom:30%;transform:rotate(9deg)}
+.aru img:nth-child(3){left:14%;bottom:-4%;transform:rotate(4deg)}
+.aru img:nth-child(4){right:14%;bottom:-2%;transform:rotate(-6deg)}
+.pult{position:absolute;left:0;right:0;bottom:0;height:17%;background:linear-gradient(#b07a4c,#7e4f2f);border-top:3px solid #c99466}
+.nev{margin-top:10px;font-size:20px;font-weight:bold;color:var(--teal);text-align:center}
+.halad{font-size:13px;color:var(--muted);margin-top:2px}
+.halad b{color:#c98a12}
+.info{position:absolute;right:6px;top:6px;z-index:2;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--teal);color:#fff;font:bold 15px/22px Georgia,serif;padding:0;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+#fedo{position:fixed;inset:0;background:rgba(38,59,53,.55);display:none;align-items:center;justify-content:center;z-index:8}
+#fedo.lat{display:flex}
+#ablak{background:var(--card);border:3px solid var(--teal);border-radius:18px;padding:14px 14px;max-width:400px;width:92%;max-height:88%;overflow:auto}
+#ablak h2{font-size:20px;margin:0;text-align:center}
+.ab-al{text-align:center;font-size:13px;color:var(--muted);margin:2px 0 10px}
+.racs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 4px}
+.racs div{display:flex;flex-direction:column;align-items:center;font-size:13px;text-align:center}
+.racs img{width:100%;max-width:64px}
+.zar{display:block;margin:12px auto 0;background:var(--teal);color:#fff;border:0;border-radius:14px;font:inherit;font-size:20px;padding:8px 26px;box-shadow:0 3px 0 #163e39;cursor:pointer}
+#megj{font-size:13px;color:var(--muted);text-align:center;margin:auto 0 14px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="fej">
+    <div id="erme"><img class="penz" src="gui/bolt/erme.png" alt="Érme"><span id="ermeSzam">1 250</span></div>
+    <h1>Standok</h1>
+    <button id="vissza" title="Vissza a főmenübe" onclick="location.href='fomenu_proto.html'">‹</button>
+  </div>
+  <div id="alcim">Válassz standot!</div>
+  <div id="standok"></div>
+  <div id="megj">Prototípus – minden standon egy pálya játszható.</div>
+</div>
+<div id="fedo"><div id="ablak"></div></div>
+<script>
+const TERMEK = {
+  'Gyümölcsös': [['gyumolcs_alma','alma'],['gyumolcs_korte','körte'],['gyumolcs_szolo','szőlő'],['gyumolcs_banan','banán'],['gyumolcs_narancs','narancs'],['gyumolcs_cseresznye','cseresznye'],['gyumolcs_eper','eper'],['gyumolcs_dinnye','dinnye'],['gyumolcs_ananasz','ananász'],['gyumolcs_barack','barack'],['gyumolcs_afonya','áfonya'],['gyumolcs_kivi','kivi'],['gyumolcs_citrom','citrom'],['gyumolcs_szilva','szilva'],['gyumolcs_kokusz','kókusz'],['gyumolcs_mango','mangó']],
+  'Zöldséges': [['zoldseg_repa','répa'],['zoldseg_paradicsom','paradicsom'],['zoldseg_brokkoli','brokkoli'],['zoldseg_padlizsan','padlizsán'],['zoldseg_kukorica','kukorica'],['zoldseg_paprika','paprika'],['zoldseg_uborka','uborka'],['zoldseg_tok','tök'],['zoldseg_retek','retek'],['zoldseg_hagyma','hagyma'],['zoldseg_fokhagyma','fokhagyma'],['zoldseg_borso','borsó'],['zoldseg_cekla','cékla'],['zoldseg_karfiol','karfiol'],['zoldseg_lilakaposzta','lilakáposzta'],['zoldseg_krumpli','krumpli']],
+  'Pékség': [['gyorskaja_kifli','kifli'],['gyorskaja_perec','perec'],['gyorskaja_bagett','bagett'],['gyorskaja_zsemle','zsemle'],['gyorskaja_bagel','bagel'],['gyorskaja_pite','pite'],['pekseg_kalacs','kalács'],['pekseg_pogacsa','pogácsa'],['pekseg_fahejas_csiga','fahéjas csiga'],['pekseg_retes','rétes'],['pekseg_muffin','muffin'],['pekseg_croissant','croissant']],
+  'Édességbolt': [['edesseg_fank','fánk'],['edesseg_keksz','keksz'],['edesseg_muffin','muffin'],['edesseg_fagyi','fagyi'],['edesseg_torta','torta'],['edesseg_gofri','gofri'],['edesseg_palacsinta','palacsinta'],['edesseg_fahejas_csiga','fahéjas csiga'],['edesseg_cukorka','cukorka'],['edesseg_nyalloka','nyalóka'],['edesseg_zsele','zselé'],['edesseg_csoki','csoki'],['edesseg_macaron','macaron'],['edesseg_jegkrem','jégkrém'],['edesseg_puding','puding'],['edesseg_kremes','krémes']]
+};
+const STANDOK = [
+  { nev: 'Gyümölcsös', tabla: 'Friss gyümölcs', gui: 'gyumolcsos', szin: '#d8323a', kep: ['gyumolcs_alma', 'gyumolcs_korte', 'gyumolcs_szolo', 'gyumolcs_narancs'], kesz: 1, csillag: 3, link: 'index.html?stand=gyumolcs' },
+  { nev: 'Zöldséges', tabla: 'Kerti zöldség', gui: 'zoldseges', szin: '#4f9a3a', kep: ['zoldseg_repa', 'zoldseg_paradicsom', 'zoldseg_brokkoli', 'zoldseg_kukorica'], kesz: 0, csillag: 0, link: 'index.html?stand=zoldseg' },
+  { nev: 'Pékség', tabla: 'Ropogós pékáru', gui: 'pekseg', szin: '#c98a3e', kep: ['gyorskaja_kifli', 'gyorskaja_perec', 'gyorskaja_bagett', 'gyorskaja_zsemle'], kesz: 0, csillag: 0, link: 'index.html?stand=pekseg' },
+  { nev: 'Édességbolt', tabla: 'Cukor és csoki', gui: 'edessegbolt', szin: '#d9579b', kep: ['edesseg_fank', 'edesseg_nyalloka', 'edesseg_torta', 'edesseg_csoki'], kesz: 0, csillag: 0, link: 'index.html?stand=edesseg' }
+];
+document.getElementById('ermeSzam').textContent = JSON.parse(localStorage.getItem('kv_keszlet') || '{"erme":1250}').erme.toLocaleString('hu-HU');
+const hely = document.getElementById('standok');
+for (const s of STANDOK) {
+  const d = document.createElement('div'); d.className = 'stand'; d.style.setProperty('--sz', s.szin);
+  d.innerHTML = `<div class="bodé"><img src="gui/standok/${s.gui}.png" alt="${s.tabla}"><button class="info" title="Milyen termékek vannak itt?">i</button></div>
+    <div class="nev">${s.nev}</div><div class="halad"><b>★ ${s.csillag}</b> · ${s.kesz}/30 pálya</div>`;
+  d.querySelector('.info').onclick = e => { e.stopPropagation(); termekek(s); };
+  d.onclick = () => { if (s.link) location.href = s.link; else alert(s.nev + ': hamarosan!'); };
+  hely.appendChild(d);
+}
+function termekek(s) {
+  const a = document.getElementById('ablak');
+  a.innerHTML = `<h2 style="color:${s.szin}">${s.nev}</h2><p class="ab-al">Ezek a termékek kerülhetnek a táblára:</p>
+    <div class="racs">${TERMEK[s.nev].map(([f, n]) => `<div><img src="kepek/kajak/${f}.png" alt=""><span>${n}</span></div>`).join('')}</div>
+    <button class="zar" id="zar">Bezárás</button>`;
+  document.getElementById('fedo').classList.add('lat');
+  document.getElementById('zar').onclick = () => document.getElementById('fedo').classList.remove('lat');
+}
+document.getElementById('fedo').onclick = e => { if (e.target.id === 'fedo') e.target.classList.remove('lat'); };
+</script>
+</body>
+</html>

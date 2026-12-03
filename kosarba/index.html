@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Kosárba vele! – prototípus</title>
+<style>
+:root{--bg:#f5eadc;--ink:#263b35;--teal:#225c55;--card:#fbf1df;--accent:#e2a94b;--muted:#6f7d77;--line:#e3d2b6;--fa:#a9724a;--fa2:#7e4f2f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:16px;overflow:hidden;touch-action:none}
+#app{max-width:480px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 6px env(safe-area-inset-bottom)}
+/* fejléc */
+#fej{display:flex;align-items:center;gap:8px;padding:6px 2px}
+.doboz{background:var(--teal);color:#fff;border-radius:12px;padding:3px 10px;text-align:center;box-shadow:0 2px 0 #163e39}
+.doboz small{display:block;font-size:13px;opacity:.85}
+.doboz b{font-size:28px;line-height:1}
+#pont{flex:1}
+#sav{position:relative;height:14px;background:#e6d8c2;border-radius:8px;border:2px solid var(--teal);overflow:visible}
+#savtolt{height:100%;width:0;background:linear-gradient(#f3c55f,var(--accent));border-radius:6px;transition:width .3s}
+.csill{position:absolute;top:-9px;width:24px;height:24px;margin-left:-12px;font-size:20px;line-height:24px;text-align:center;color:#cbbda6;text-shadow:0 1px 0 #fff}
+.csill.be{color:#f2b630;text-shadow:0 0 6px #ffe39a}
+#pontszam{font-size:16px;font-weight:bold;text-align:right;margin-top:6px}
+#vissza{width:40px;height:40px;border-radius:50%;border:0;background:var(--teal);color:#fff;font:bold 28px/36px Georgia,serif;padding:0 0 4px;box-shadow:0 2px 0 #163e39;cursor:pointer;flex:none}
+.gomb.masod{background:var(--card);color:var(--teal);border:2px solid var(--teal);margin-right:8px}
+#nemit{background:none;border:0;font-size:20px;padding:4px;cursor:pointer}
+/* stand */
+#stand{position:relative;border-radius:14px;overflow:hidden;background:#eaf3e6 url(gui/vevo_hatter.jpg) center 35%/cover;border:2px solid var(--line)}
+#ponyva{position:relative;height:20px;background:repeating-linear-gradient(90deg,var(--ponyva,var(--teal)) 0 30px,#fbf1df 30px 60px)}
+#ponyva::after{content:"";position:absolute;left:0;right:0;top:20px;height:10px;background:radial-gradient(circle at 15px 0,var(--ponyva,var(--teal)) 9px,transparent 10px) 0 0/60px 10px repeat-x,radial-gradient(circle at 45px 0,#fbf1df 9px,transparent 10px) 0 0/60px 10px repeat-x;z-index:3}
+#vevok{display:flex;justify-content:space-around;align-items:flex-end;padding:4px 4px 0;height:var(--vh,128px)}
+.vevo{position:relative;display:flex;flex-direction:column;align-items:center;width:31%}
+.buborek{position:relative;background:#fff;border-radius:16px;padding:2px 8px 2px 4px;display:flex;align-items:center;gap:2px;box-shadow:0 2px 0 var(--line);font-size:20px;font-weight:bold;margin-bottom:-2px;z-index:2;transition:transform .15s}
+.buborek::after{content:"";position:absolute;bottom:-6px;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+.buborek canvas{width:30px;height:30px}
+.buborek.kesz{background:#dff2d3}
+.buborek.kesz::after{border-top-color:#dff2d3}
+.buborek.ugrik{transform:scale(1.25)}
+.vevo>img.allat{width:88px;height:88px;object-fit:contain;filter:drop-shadow(0 3px 2px rgba(60,30,10,.3))}
+#pult{height:20px;background:linear-gradient(var(--fa),var(--fa2));border-top:3px solid #c99466}
+/* tábla */
+#tablahely{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:6px 0}
+#tabla{display:block;touch-action:none}
+/* segédek */
+#lent{display:flex;justify-content:center;gap:18px;padding:4px 0 8px}
+.seged{position:relative;width:62px;height:62px;border-radius:50%;background:var(--card);border:3px solid var(--teal);box-shadow:0 3px 0 #163e39;cursor:pointer;padding:0}
+.seged img{width:48px;height:48px;display:block;margin:auto;object-fit:contain}
+.seged i{position:absolute;right:-6px;bottom:-4px;background:#d8323a;color:#fff;font-style:normal;font-size:13px;font-weight:bold;border-radius:10px;min-width:22px;height:22px;line-height:19px;border:2px solid #fff}
+.seged.aktiv{background:#ffe39a;transform:translateY(2px)}
+.seged:disabled{opacity:.45}
+/* felugró */
+#fedo{position:fixed;inset:0;background:rgba(38,59,53,.55);display:none;align-items:center;justify-content:center;z-index:20}
+#fedo.lat{display:flex}
+#ablak{background:var(--card);border:3px solid var(--teal);border-radius:18px;padding:18px 20px;max-width:340px;width:88%;text-align:center;box-shadow:0 6px 0 #163e39}
+#ablak h2{font-size:20px;margin:0 0 8px;color:var(--teal)}
+#ablak p{margin:6px 0;font-size:16px}
+#ablak .nagycs{font-size:40px;letter-spacing:4px;color:#cbbda6}
+#ablak .nagycs span.be{color:#f2b630}
+.gomb{background:var(--teal);color:#fff;border:0;border-radius:14px;font:inherit;font-size:20px;padding:10px 26px;margin-top:10px;box-shadow:0 3px 0 #163e39;cursor:pointer}
+#tipp{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--teal);color:#fff;padding:6px 14px;border-radius:12px;font-size:16px;display:none;z-index:15}
+.repulo{position:fixed;width:34px;height:34px;pointer-events:none;z-index:12;transition:transform .55s cubic-bezier(.5,-0.3,.6,1),opacity .55s}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="fej">
+    <button id="vissza" title="Vissza a standokhoz">‹</button>
+    <div class="doboz"><small>Lépés</small><b id="lepes">25</b></div>
+    <div id="pont">
+      <div id="sav"><div id="savtolt"></div></div>
+      <div id="pontszam">0</div>
+    </div>
+    <button id="nemit" title="Hang">🔊</button>
+  </div>
+  <div id="stand">
+    <div id="ponyva"></div>
+    <div id="vevok"></div>
+    <div id="pult"></div>
+  </div>
+  <div id="tablahely"><canvas id="tabla"></canvas></div>
+  <div id="lent">
+    <button class="seged" id="s_bomba" title="Méhkas: 3×3 mezőt töröl"><img src="gui/ikonok/mehkas.png" alt=""><i>3</i></button>
+    <button class="seged" id="s_otlet" title="Ötlet: mutat egy jó lépést"><img src="gui/ikonok/otlet.png" alt=""><i>3</i></button>
+    <button class="seged" id="s_plusz" title="+5 lépés"><img src="gui/ikonok/plusz5.png" alt=""><i>2</i></button>
+  </div>
+</div>
+<div id="tipp"></div>
+<div id="fedo"><div id="ablak"></div></div>
+<script src="jatek.js?v=7"></script>
+</body>
+</html>
