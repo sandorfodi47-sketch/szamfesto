@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796317840";
+const BUILD = "1796318235";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -1114,7 +1114,7 @@ const festo = (() => {
   function segit(fajta, kulcs, ar, db) {
     if (!J || !L) return;
     const van = KESZLET.get(kulcs) > 0;
-    if (!van && KESZLET.get("erme") < ar) { uzen(`Nincs több ${fajta === "szam" ? "Szám" : "Kép"} segítséged – a Boltban vehetsz (${ar} érme)`); return; }
+    if (!van && KESZLET.get("erme") < ar) { uzen(`Nincs több ${fajta === "szam" ? "Szám" : "Kép"} segítséged – a Boltban vásárolhatsz (${ar} érme)`); return; }
     const { rek } = talcaMeret(), i0 = Math.max(0, Math.floor((J.tx - 8) / rek)), i1 = Math.min(J.talca.length, Math.ceil((J.tx + L.W) / rek));
     const sor = [...J.talca.slice(i0, i1), ...J.talca.slice(0, i0), ...J.talca.slice(i1)].filter(id => !J.mutat.has(id)).slice(0, db);
     if (!sor.length) { uzen("Nincs több darab"); return; }
