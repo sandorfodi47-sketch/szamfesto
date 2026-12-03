@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796319155";
+const BUILD = "1796319601";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -570,7 +570,7 @@ async function sajatTolt() {
   try {
     const db = await sajatDb();
     const lista = await new Promise((ok, hiba) => { const t = db.transaction("kepek").objectStore("kepek").getAll(); t.onsuccess = () => ok(t.result); t.onerror = () => hiba(t.error); });
-    SAJ.kepek = lista.sort((a, b) => a.ido - b.ido).map(sajatKep);
+    SAJ.kepek = lista.filter(r => r.adat).sort((a, b) => a.ido - b.ido).map(sajatKep);   // photos made only for the jigsaw have no paint data
   } catch (e) { SAJ.kepek = []; }
 }
 function sajatKep(r) {
@@ -682,7 +682,7 @@ async function baratokRajzol(l, kod) {
 }
 async function kapottRajzol(l) {
   const en = SZ.en();
-  const lista = await SZ.kerd(`ajandekok?select=id,cim,uzenet,kibontva,letrehozva,k:jatekosok!ajandekok_kuldo_fkey(becenev)&cimzett=eq.${en}&order=letrehozva.desc`);
+  const lista = await SZ.kerd(`ajandekok?select=id,cim,uzenet,kibontva,letrehozva,k:jatekosok!ajandekok_kuldo_fkey(becenev)&cimzett=eq.${en}&adat->>kirako=is.null&order=letrehozva.desc`);
   l.innerHTML = ""; const racs = document.createElement("div"); racs.className = "aj-racs";
   const helyi = new Map(SAJ.kepek.filter(k => k.kapott).map(k => [k.ajId, k]));
   for (const a of lista) {
@@ -764,7 +764,7 @@ async function ajandekPottyFrissit() {
   try { if (!localStorage.getItem("sz_kod")) return; } catch (e) { return; }
   try {
     const en = SZ.en(); if (!en) return;
-    const [ajak, lista] = await Promise.all([SZ.kerd(`ajandekok?select=id,kibontva&cimzett=eq.${en}`), baratokLista()]);
+    const [ajak, lista] = await Promise.all([SZ.kerd(`ajandekok?select=id,kibontva&cimzett=eq.${en}&adat->>kirako=is.null`), baratokLista()]);
     const bontatlan = ajak.filter(a => !a.kibontva).length, bejovo = lista.filter(b => b.bejovo).length;
     const db = bontatlan + bejovo, p = $("#ajandekPotty"); p.hidden = db === 0; p.textContent = db;
     const uj = { ajak: ajak.map(a => a.id + (a.kibontva ? "k" : "")).join(","), baratok: lista.map(b => b.id + (b.elfogadva ? "e" : "")).join(",") };
@@ -997,6 +997,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.4", "2026.12.03.", [
+    ["22:20", "A kirakóhoz készült saját fotók és ajándékok nem zavarják a festő listáit"],
     ["21:10", "A vásárlási és bolti szövegek átfogalmazva, pontosabban és udvariasabban; a képek címei a kártyán teljes szélességben, nem vágódnak le; a fejléc címének alsó betűszárai (g, j, y) is látszanak"],
     ["20:45", "Ha a festő és a kirakó két lapon egyszerre van nyitva, az érmék száma mindkettőben azonnal frissül"],
     ["20:30", "A darabszám-panel Bezárás gombja ráhúzva is látszik (zöld, mint a többi gomb)"],

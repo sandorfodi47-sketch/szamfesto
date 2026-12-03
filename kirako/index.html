@@ -230,8 +230,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .darab-panel .s b{text-align:right;white-space:nowrap}
 .potty[hidden]{display:none}
 .tip small{display:block;font-size:11px;font-weight:700;opacity:.85;white-space:nowrap;letter-spacing:-.2px}
-#tipus{gap:4px}
-#tipus .tip{flex:1 1 0;min-width:0;font-size:13px;padding:0;border-width:14px 4px}
+#tipus,.sajat-tipus{gap:4px}
+.sajat-tipus{grid-column:1/-1;display:flex}
+#tipus .tip,.sajat-tipus .tip{flex:1 1 0;min-width:0;font-size:13px;padding:0;border-width:14px 4px}
 #paletta{justify-content:center;gap:10px;overflow:visible;cursor:default;touch-action:manipulation}
 #paletta .k-seg{flex:1;max-width:170px;min-height:0;height:52px;font-size:16px;padding:0}
 #paletta .ar{display:inline-flex;align-items:center;gap:2px;margin-left:6px;font-size:14px}
@@ -318,7 +319,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
     <button class="ks-bolt" id="keszletBolt">Bolt › Segítségek</button>
   </div>
 <div class="uzenet" id="uzenet"></div>
-<script src="jatek.js?v=1796319155"></script>
+<script src="jatek.js?v=1796319601"></script>
 <dialog class="infolap darab-panel" id="kepDarabPanel" aria-labelledby="kepDarabCim">
   <h3 id="kepDarabCim"></h3>
   <div id="kepDarabSorok" aria-live="polite"></div>
@@ -355,7 +356,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
         try {
           const szam = await new Promise((ok, hiba) => {   // own pictures only (received gifts are listed under Ajándékok)
             const keres = db.transaction("kepek").objectStore("kepek").getAll();
-            keres.onsuccess = () => ok(keres.result.filter(r => !r.kapott));
+            keres.onsuccess = () => ok(keres.result.filter(r => !r.kapott && r.kesz).map(r => ({ id: r.id })));
             keres.onerror = () => hiba(keres.error);
           });
           sorKi([[en ? "My pictures" : "Saját képek", format.format(szam.length) + (en ? " pictures" : " kép")]], szam);

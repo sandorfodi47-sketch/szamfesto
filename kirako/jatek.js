@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796319155";
+const BUILD = "1796319601";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -30,7 +30,7 @@ const EN = {
   "Még nincs barátod. Add meg valakinek a kódodat, vagy írd be az övét.": "No friends yet. Give someone your code, or type in theirs.",
   "Még nincs barátod. Az Ajándékok › Barátok fülön add hozzá a kódjával.": "No friends yet. Add them with their code under Gifts › Friends.",
   "Még nem kaptál ajándékot. Ha egy barátod küld egy képet, itt találod.": "No gifts yet. When a friend sends you a picture, you'll find it here.",
-  "Koppints a kibontáshoz": "Tap to unwrap", "Koppints a letöltéshez": "Tap to download", "🎨 Festem!": "🎨 Paint it!",
+  "Koppints a kibontáshoz": "Tap to unwrap", "Koppints a letöltéshez": "Tap to download", "🎨 Festem!": "🎨 Paint it!", "🧩 Kirakom!": "🧩 Solve it!", "Elkészítem…": "Making it…", "Ez az ajándék csak a Színekre bontva játékban nyitható meg": "This gift can only be opened in the painting game", "Ezt a képet nem sikerült megnyitni. Próbálj egy másikat.": "Couldn't open this picture. Try another one.",
   "🎁 Ajándékot kaptál!": "🎁 You got a gift!", "👋 Barátkérésed jött!": "👋 You have a friend request!",
   "A szerver most nem érhető el. Próbáld újra később.": "The server can't be reached now. Please try again later.", "A szerver most nem érhető el": "The server can't be reached now",
   "Az ajándékokhoz és a barátokhoz adj meg egy becenevet.": "Choose a nickname for gifts and friends.",
@@ -436,12 +436,15 @@ let kSzint = (() => { try { const v = +(localStorage.getItem("kirako_szint") ?? 
 const kKulcs = (kep, sz = kSzint) => "kirako_" + tarolo(kep) + "_" + sz;
 const kSzazalek = (kep, sz = kSzint) => { try { return +(localStorage.getItem(kKulcs(kep, sz) + "_p") || 0); } catch (e) { return 0; } };
 let aktKat = "Mind";
-function kepterRajzol() {
-  const tipus = $("#tipus"); tipus.innerHTML = "";
+// the five difficulty tabs (piece counts); the choice is shared by the Képtár and the Saját képek
+function szintFulek(hova, ujra) {
   KSZINTEK.forEach(([nev, o, s], i) => {
     const b = document.createElement("button"); b.className = "tip" + (i === kSzint ? " be" : ""); b.innerHTML = `${nev}<small>${o * s} darab</small>`;
-    b.onclick = () => { kSzint = i; try { localStorage.setItem("kirako_szint", i); } catch (e) {} kepterRajzol(); }; tipus.appendChild(b);
+    b.onclick = () => { kSzint = i; try { localStorage.setItem("kirako_szint", i); } catch (e) {} ujra(); }; hova.appendChild(b);
   });
+}
+function kepterRajzol() {
+  const tipus = $("#tipus"); tipus.innerHTML = ""; szintFulek(tipus, kepterRajzol);
   const fulek = $("#fulek"); fulek.innerHTML = "";
   for (const k of KATEGORIAK) {
     if (k !== "Mind" && !katalogus.some(x => x.kat === k)) continue;
@@ -564,13 +567,14 @@ async function sajatTolt() {
   try {
     const db = await sajatDb();
     const lista = await new Promise((ok, hiba) => { const t = db.transaction("kepek").objectStore("kepek").getAll(); t.onsuccess = () => ok(t.result); t.onerror = () => hiba(t.error); });
-    SAJ.kepek = lista.sort((a, b) => a.ido - b.ido).map(sajatKep);
+    SAJ.kepek = lista.filter(r => r.kesz).sort((a, b) => a.ido - b.ido).map(sajatKep);
   } catch (e) { SAJ.kepek = []; }
 }
 function sajatKep(r) {
   const u = b => URL.createObjectURL(b);
-  return { id: r.id, cim: r.cim, festmeny: true, szin: r.adat.pal.length, mezo: r.adat.regiok.length, sajat: true, kapott: !!r.kapott, kuldo: r.kuldo, uzenet: r.uzenet, ajId: r.ajId,
-    mem: { adat: r.adat, regiok: r.regiok }, url: { kesz: u(r.kesz), kicsi: u(r.kicsi), vonal: u(r.vonal) } };
+  // painter pictures (with paint data) and jigsaw-only photos share this store; the jigsaw needs only the finished picture
+  return { id: r.id, cim: r.cim, festmeny: true, sajat: true, kapott: !!r.kapott, kuldo: r.kuldo, uzenet: r.uzenet, ajId: r.ajId,
+    url: { kesz: u(r.kesz), kicsi: u(r.kicsi || r.kesz) } };
 }
 async function sajatMent(r) {
   const db = await sajatDb();
@@ -700,17 +704,19 @@ async function kapottRajzol(l) {
 async function kibont(a, animacio) {
   uzen("Nyitás…");
   const [r] = await SZ.kerd(`ajandekok?select=id,cim,uzenet,adat,regiok,kesz,kicsi&id=eq.${a.id}`);
-  const adat = r.adat, vonal = adat._vonal; delete adat._vonal;
   const blob = (s, t) => s ? new Blob([b64Bajt(s)], { type: t }) : null;
   const rek = { id: "a_" + r.id, ajId: r.id, cim: r.cim || "Ajándék", ido: Date.now(), kapott: true, kuldo: a.k?.becenev || "", uzenet: r.uzenet || "",
-    adat, regiok: b64Bajt(r.regiok).buffer, kesz: blob(r.kesz, "image/jpeg"), kicsi: blob(r.kicsi, "image/jpeg"), vonal: blob(vonal, "image/png") };
+    kesz: blob(r.kesz, "image/jpeg"), kicsi: blob(r.kicsi, "image/jpeg") };
+  if (!rek.kesz) { uzen("Ez az ajándék csak a Színekre bontva játékban nyitható meg"); return; }
+  if (r.adat && !r.adat.kirako) { const adat = r.adat, vonal = adat._vonal; delete adat._vonal;   // a painter gift: keep its paint data so the painter can open it too
+    Object.assign(rek, { adat, regiok: b64Bajt(r.regiok).buffer, vonal: blob(vonal, "image/png") }); }
   await sajatMent(rek); await sajatTolt();
   if (!a.kibontva) { try { await SZ.kerd("ajandekok?id=eq." + a.id, { method: "PATCH", body: '{"kibontva":true}' }); } catch (e) {} }
   const kep = SAJ.kepek.find(k => k.id === rek.id);
   if (!animacio) { ajandekOldal(); return; }
   const f = document.createElement("div"); f.className = "bontas";
   f.innerHTML = `<div class="bor"><div class="kep"><img src="${kep.url.kicsi}"></div><div class="elo"></div><div class="fedel"></div><span class="pecset">❤</span></div>
-    <div class="szoveg">${esc(rek.kuldo)} küldte · „${esc(rek.cim)}”${rek.uzenet ? `<i>„${esc(rek.uzenet)}”</i>` : "<br><br>"}<button class="gomb k-masod">🎨 Festem!</button></div>`;
+    <div class="szoveg">${esc(rek.kuldo)} küldte · „${esc(rek.cim)}”${rek.uzenet ? `<i>„${esc(rek.uzenet)}”</i>` : "<br><br>"}<button class="gomb k-masod">🧩 Kirakom!</button></div>`;
   document.body.appendChild(f); hang("ajandek", .7);
   const fed = f.querySelector(".fedel"), pe = f.querySelector(".pecset"), kp = f.querySelector(".kep"), sz = f.querySelector(".szoveg");
   pe.animate([{ transform: "translateX(-50%) scale(1)" }, { transform: "translateX(-50%) scale(1.25)" }, { transform: "translateX(-50%) scale(0)" }], { duration: 450, fill: "forwards" });
@@ -742,9 +748,10 @@ async function kuldesLap(kep) {
     kb.disabled = true; kb.textContent = "Küldés…";
     try {
       const r = await new Promise(async (ok, hiba) => { const db = await sajatDb(); const t = db.transaction("kepek").objectStore("kepek").get(kep.id); t.onsuccess = () => ok(t.result); t.onerror = () => hiba(t.error); });
-      const adat = { ...r.adat, _vonal: r.vonal ? await b64(r.vonal) : null };
+      const festo = !!r.adat;   // a painter picture goes with its paint data, a jigsaw photo only as a picture
+      const adat = festo ? { ...r.adat, _vonal: r.vonal ? await b64(r.vonal) : null } : { kirako: true };
       await SZ.kerd("ajandekok", { method: "POST", body: JSON.stringify({ kuldo: SZ.en(), cimzett: cel, cim: r.cim, uzenet: f.querySelector("textarea").value.trim(),
-        adat, regiok: await b64(r.regiok), kesz: r.kesz ? await b64(r.kesz) : null, kicsi: r.kicsi ? await b64(r.kicsi) : null }) });
+        adat, regiok: festo ? await b64(r.regiok) : "", kesz: r.kesz ? await b64(r.kesz) : null, kicsi: r.kicsi ? await b64(r.kicsi) : null }) });
       f.remove(); hang("ajandek", .7); uzen("Elküldve! 🎁");
     } catch (e) { kb.disabled = false; kb.textContent = "🎁 Elküldöm"; uzen("Nem sikerült elküldeni. Próbáld újra."); }
   };
@@ -812,6 +819,15 @@ async function targyKeres(vaszon) {
     const t = await targyKeres.modell.detect(vaszon, 10, .35);
     return t.filter(d => ELOLENYEK.has(d.class)).map(d => ({ x: d.bbox[0], y: d.bbox[1], width: d.bbox[2], height: d.bbox[3] }));
   } catch (e) { return null; }
+}
+async function fotoKirakonak(fajl) {
+  const bm = await createImageBitmap(fajl, { imageOrientation: "from-image" });
+  const cel = 3 / 4; let sx = 0, sy = 0, sw = bm.width, sh = bm.height;
+  if (sw / sh > cel) { sw = sh * cel; sx = (bm.width - sw) / 2; } else { sh = sw / cel; sy = (bm.height - sh) / 2; }
+  const kep = (w, h, q) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.imageSmoothingQuality = "high";
+    x.drawImage(bm, sx, sy, sw, sh, 0, 0, w, h); return new Promise((ok, hiba) => c.toBlob(b => b ? ok(b) : hiba(new Error("kép")), "image/jpeg", q)); };
+  const W = Math.min(1200, Math.round(sw / 3) * 3);
+  return { kesz: await kep(W, W * 4 / 3, .9), kicsi: await kep(300, 400, .82) };
 }
 async function atalakit(fajl, szint, jelez) {
   const [K_SZ, MAXM] = SZINTEK_S[szint];
@@ -951,30 +967,21 @@ async function atalakit(fajl, szint, jelez) {
 }
 
 function sajatRajzol(racs) {
+  const fsor = document.createElement("div"); fsor.className = "tipus sajat-tipus"; szintFulek(fsor, sajatOldal); racs.appendChild(fsor);
   const uj = document.createElement("div"); uj.className = "zar";
-  uj.innerHTML = `<div class="lakat">📷</div><b>Saját kép</b><p>Válassz egy fotót, és kirakós lesz belőle. A fotó a telefonodon marad.</p>` +
-    `<input type="file" accept="image/*" hidden><button class="gomb k-masod valaszt">Fotó kiválasztása</button>` +
-    `<div class="szintek" hidden></div><button class="gomb k-masod indit" hidden>Átalakítás</button><p class="hiba"></p>`;
-  const inp = uj.querySelector("input"), valaszt = uj.querySelector(".valaszt"), szintek = uj.querySelector(".szintek"),
-        indit = uj.querySelector(".indit"), allas = uj.querySelector(".hiba");
-  let fajl = null, szint = "kozepes";
+  uj.innerHTML = `<div class="lakat">📷</div><b>Saját kép</b><p>Válassz egy fotót, és máris kirakós lesz belőle. A fotó a telefonodon marad.</p>` +
+    `<input type="file" accept="image/*" hidden><button class="gomb k-masod valaszt">Fotó kiválasztása</button><p class="hiba"></p>`;
+  const inp = uj.querySelector("input"), valaszt = uj.querySelector(".valaszt"), allas = uj.querySelector(".hiba");
   valaszt.onclick = () => inp.click();
-  inp.onchange = () => { fajl = inp.files[0]; if (!fajl) return; valaszt.textContent = "Másik fotó"; szintek.hidden = false; indit.hidden = false; allas.textContent = "Válaszd ki, milyen nehéz legyen."; };
-  // difficulty: pick one (it stays highlighted), then "Átalakítás" starts the conversion
-  for (const [k, [, , nev]] of Object.entries(SZINTEK_S)) {
-    const b = document.createElement("button"); b.className = "valasz" + (k === szint ? " be" : ""); b.textContent = nev;
-    b.onclick = () => { szint = k; szintek.querySelectorAll(".valasz").forEach(x => x.classList.toggle("be", x === b)); };
-    szintek.appendChild(b);
-  }
-  indit.onclick = async () => {
-    if (!fajl) return;
-    const gombok = [valaszt, indit, ...szintek.querySelectorAll("button")]; gombok.forEach(x => x.disabled = true);
+  inp.onchange = async () => {
+    const fajl = inp.files[0]; if (!fajl) return;
+    valaszt.disabled = true; allas.textContent = "Elkészítem…";
     try {
-      const e = await atalakit(fajl, szint, t => { allas.textContent = t; });
-      const id = "s_" + Date.now().toString(36), cim = "Saját kép " + (SAJ.kepek.length + 1);
-      e.adat.cim = cim; await sajatMent({ id, cim, ido: Date.now(), ...e });
+      const e = await fotoKirakonak(fajl);
+      const id = "s_" + Date.now().toString(36), cim = "Saját kép " + (SAJ.kepek.filter(k => !k.kapott).length + 1);
+      await sajatMent({ id, cim, ido: Date.now(), kirako: true, ...e });
       await sajatTolt(); sajatOldal(); uzen("Kész! Kirakható a Saját képek között.");
-    } catch (err) { allas.textContent = "Ezt a képet nem sikerült átalakítani."; gombok.forEach(x => x.disabled = false); }
+    } catch (err) { allas.textContent = "Ezt a képet nem sikerült megnyitni. Próbálj egy másikat."; valaszt.disabled = false; }
   };
   racs.appendChild(uj);
   for (const kep of SAJ.kepek.filter(k => !k.kapott)) {   // received gifts live under Ajándékok
@@ -991,6 +998,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.0", "2026.12.03.", [
+    ["22:20", "Saját képek: a fotóból pár másodperc alatt kirakós lesz, nem kell átalakításra várni; a nehézség-fülek itt is ott vannak; ajándékba küldhető és kapható kirakós kép (🧩 Kirakom!), a festős ajándékok is kirakhatók"],
     ["21:50", "Új, kellemesebb illesztéshang: igazi kirakódarabok halk koppanása"],
     ["21:30", "Egérrel a megfogott darab közepe a mutató alatt van (ujjal továbbra is kicsit fölötte, hogy látsszon)"],
     ["21:10", "A vásárlási és bolti szövegek átfogalmazva, pontosabban és udvariasabban; a képek címei a kártyán teljes szélességben, nem vágódnak le; a fejléc címének alsó betűszárai (g, j, y) is látszanak"],
