@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796317248";
+const BUILD = "1796317390";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -990,6 +990,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.0", "2026.12.03.", [
+    ["20:10", "Az érmeszámláló a lenyíló segítséglistával most minden képernyőn jobb fent látszik, mint a menüben; a haladás a kép alá került"],
     ["19:40", "A Szám és a Kép segítség úgy működik, mint a Számfestő segédje: gombjukon látszik, hány van, mellettük az érmék száma; a Boltban vehetők (1 Szám 1 érme, 1 Kép 3 érme), kezdésnek 3+3 ajándék; saját 123-as és kép ikonjuk van; az érméid jobb fent látszanak, mint a menüben, a kirakott darabok száma (pl. 12/108) a kép alatt középen"],
     ["19:20", "Saját illesztéshang: halk fa-klikk, amikor a darab a helyére pattan (festés hang helyett)"],
     ["19:00", "Megszületett a Darabokra bontva, a Színekre bontva testvérjátéka: ugyanazok a képek, menü, érmék és beállítások, de festés helyett kirakás. Szabálytalan alakú darabok, 5 szint (Gyerek 24, Könnyű 108, Közepes 300, Nehéz 588, Mester 1008 darab), két ujjas nagyítás, tálca a darabokkal, mentés képenként és szintenként. Segítség érméért: Szám (1 érme, 1 darab), Kép (3 érme, 3 darab helye)"],

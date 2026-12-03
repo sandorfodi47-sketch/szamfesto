@@ -20,7 +20,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 /* kit pieces: Codex's GUI elements, 9-sliced with border-image */
 
 /* header shared by every screen: round back button, title on the teal ribbon */
-.fejlec{flex:0 0 auto;height:64px;display:grid;grid-template-columns:64px 1fr 64px;align-items:center;gap:6px;padding:0 10px}
+.fejlec{flex:0 0 auto;height:64px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;padding:0 10px}
 .fejlec h2{margin:0 auto;max-width:100%;text-align:center;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;
   border-style:solid;border-width:15px 18px 16px;border-image:url(../gui/fejlec_szalag.png) 36 43 38 43 fill;padding:0 10px;line-height:16px}
 .fejlec h2:empty{visibility:hidden}
@@ -240,6 +240,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #szazalek{position:absolute;left:50%;transform:translate(-50%,-50%);background:var(--card);border:2px solid #d9bf94;border-radius:14px;padding:2px 14px;font-size:17px;font-weight:800;color:var(--ink);pointer-events:none;display:none}
 #szazalek:not(:empty){display:block}
 .eszk img.ik{width:26px;height:26px;object-fit:contain}
+.fejlec .bal{display:flex;align-items:center;gap:6px}
+.fejlec .bal .darab-info{width:34px;height:34px;font-size:19px;flex:0 0 auto}
+.fejlec .erme-szaml{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -269,20 +272,20 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   </div></section>
 <!-- library -->
 <section id="kepter" class="kepernyo">
-  <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Képtár</h2><button type="button" class="darab-info" id="kepterDarab" aria-label="Képtár darabszáma">i</button></div>
+  <div class="fejlec"><span class="bal"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><button type="button" class="darab-info" id="kepterDarab" aria-label="Képtár darabszáma">i</button></span><h2>Képtár</h2><span class="jobb"><span class="erme-szaml"><img src="../gui/bolt/erme.png?v=5" alt="Festékérme"><b class="ermeSzam">0</b><button class="lenyit" aria-label="Segítségek">▼</button></span></span></div>
   <div class="tipus" id="tipus"></div><div class="fulek" id="fulek"></div><div class="racs" id="racs"></div></section>
 <!-- coloring -->
 <section id="festo" class="kepernyo">
-  <div class="fejlec"><button class="gomb vissza" data-ugras="kepter" aria-label="Vissza a képtárba"></button><h2 id="festoCim"></h2><span class="jobb"><span class="erme-szaml"><img src="../gui/bolt/erme.png?v=5" alt="Festékérme"><b class="ermeSzam">0</b></span></span></div>
+  <div class="fejlec"><button class="gomb vissza" data-ugras="kepter" aria-label="Vissza a képtárba"></button><h2 id="festoCim"></h2><span class="jobb"><span class="erme-szaml"><img src="../gui/bolt/erme.png?v=5" alt="Festékérme"><b class="ermeSzam">0</b><button class="lenyit" aria-label="Segítségek">▼</button></span></span></div>
   <div id="vaszonDoboz"><canvas id="vaszon"></canvas><span id="szazalek"></span></div>
   <div class="paletta" id="paletta"></div></section>
 <!-- own pictures: upload a photo, the own pictures below -->
 <section id="sajat" class="kepernyo">
-  <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Saját képek</h2><span></span></div>
+  <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Saját képek</h2><span class="jobb"><span class="erme-szaml"><img src="../gui/bolt/erme.png?v=5" alt="Festékérme"><b class="ermeSzam">0</b><button class="lenyit" aria-label="Segítségek">▼</button></span></span></div>
   <div class="racs" id="sajatRacs"></div></section>
 <!-- gifts and friends (server: Supabase) -->
 <section id="ajandek" class="kepernyo">
-  <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Ajándékok</h2><span></span></div>
+  <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Ajándékok</h2><span class="jobb"><span class="erme-szaml"><img src="../gui/bolt/erme.png?v=5" alt="Festékérme"><b class="ermeSzam">0</b><button class="lenyit" aria-label="Segítségek">▼</button></span></span></div>
   <div class="fulek" id="ajFulek"><button class="ful be" data-f="kapott">Kapott ajándékok</button><button class="ful" data-f="baratok">Barátok</button></div>
   <div class="lista aj-lista" id="ajLista"></div></section>
 <!-- shop (prototype: buttons answer, payments are not connected yet) -->
@@ -305,7 +308,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   </div></section>
 <!-- settings -->
 <section id="beall" class="kepernyo">
-  <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Beállítások</h2><span></span></div>
+  <div class="fejlec"><button class="gomb vissza" data-ugras="menu" aria-label="Vissza a menübe"></button><h2>Beállítások</h2><span class="jobb"><span class="erme-szaml"><img src="../gui/bolt/erme.png?v=5" alt="Festékérme"><b class="ermeSzam">0</b><button class="lenyit" aria-label="Segítségek">▼</button></span></span></div>
   <div class="lista" id="beallLista"></div></section>
 <div class="keszlet-lap" id="keszletLap" hidden>
     <div class="ks"><span class="ki"><img src="../gui/ikon_szam.png" alt="" style="width:28px;height:28px;vertical-align:middle"></span>Szám<b class="dbKszam">0</b></div>
@@ -313,7 +316,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
     <button class="ks-bolt" id="keszletBolt">Bolt › Segítségek</button>
   </div>
 <div class="uzenet" id="uzenet"></div>
-<script src="jatek.js?v=1796317248"></script>
+<script src="jatek.js?v=1796317390"></script>
 <dialog class="infolap darab-panel" id="kepDarabPanel" aria-labelledby="kepDarabCim">
   <h3 id="kepDarabCim"></h3>
   <div id="kepDarabSorok" aria-live="polite"></div>
