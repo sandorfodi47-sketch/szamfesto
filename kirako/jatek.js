@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796317637";
+const BUILD = "1796317840";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -337,6 +337,7 @@ const KESZLET = {
 };
 try { if (!localStorage.getItem("k_ajandek_kirako")) { localStorage.setItem("k_ajandek_kirako", "1"); localStorage.setItem("k_kszam", "3"); localStorage.setItem("k_kkep", "3"); } } catch (e) {}   // jigsaw helpers: welcome gift
 try { if (!localStorage.getItem("k_ajandek")) { localStorage.setItem("k_ajandek", "1"); localStorage.setItem("k_seged", "3"); localStorage.setItem("k_bomba", "3"); } } catch (e) {}   // test period gift
+addEventListener("storage", e => { if (!e.key || e.key.startsWith("k_")) keszletFrissit(); });   // the other game open in another tab spent or got coins
 function keszletFrissit() {
   document.querySelectorAll(".ermeSzam").forEach(e => { e.textContent = KESZLET.get("erme"); });
   document.querySelectorAll(".dbSeged").forEach(e => { e.textContent = KESZLET.get("seged"); });
@@ -990,6 +991,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.0", "2026.12.03.", [
+    ["20:45", "Ha a festő és a kirakó két lapon egyszerre van nyitva, az érmék száma mindkettőben azonnal frissül"],
     ["20:30", "Az „i” gombok szintenként mutatják, hány képet raktál már ki; a panel Bezárás gombja ráhúzva is látszik"],
     ["20:10", "Az érmeszámláló a lenyíló segítséglistával most minden képernyőn jobb fent látszik, mint a menüben; a haladás a kép alá került"],
     ["19:40", "A Szám és a Kép segítség úgy működik, mint a Számfestő segédje: gombjukon látszik, hány van, mellettük az érmék száma; a Boltban vehetők (1 Szám 1 érme, 1 Kép 3 érme), kezdésnek 3+3 ajándék; saját 123-as és kép ikonjuk van; az érméid jobb fent látszanak, mint a menüben, a kirakott darabok száma (pl. 12/108) a kép alatt középen"],

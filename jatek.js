@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796317637";
+const BUILD = "1796317840";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -336,6 +336,7 @@ const KESZLET = {
   add(k, d) { try { localStorage.setItem("k_" + k, Math.max(0, this.get(k) + d)); } catch (e) {} keszletFrissit(); },
 };
 try { if (!localStorage.getItem("k_ajandek")) { localStorage.setItem("k_ajandek", "1"); localStorage.setItem("k_seged", "3"); localStorage.setItem("k_bomba", "3"); } } catch (e) {}   // test period gift
+addEventListener("storage", e => { if (!e.key || e.key.startsWith("k_")) keszletFrissit(); });   // the other game open in another tab spent or got coins
 function keszletFrissit() {
   document.querySelectorAll(".ermeSzam").forEach(e => { e.textContent = KESZLET.get("erme"); });
   document.querySelectorAll(".dbSeged").forEach(e => { e.textContent = KESZLET.get("seged"); });
@@ -996,6 +997,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.4", "2026.12.03.", [
+    ["20:45", "Ha a festő és a kirakó két lapon egyszerre van nyitva, az érmék száma mindkettőben azonnal frissül"],
     ["20:30", "A darabszám-panel Bezárás gombja ráhúzva is látszik (zöld, mint a többi gomb)"],
     ["20:10", "Az érmeszámláló a lenyíló segítséglistával most minden képernyőn jobb fent látszik, mint a menüben; a haladás a kép alá került"],
     ["16:50", "Telefonos alkalmazás (Unity): Saját képek – fotó kiválasztása a galériából, átalakítás festendő képpé (Könnyű/Közepes/Nehéz, arcok részletesebben), festés, küldés ajándékba és törlés"],
