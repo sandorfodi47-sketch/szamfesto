@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // self-update: the same link always opens the newest version. verzio.txt (never cached) holds the build of the
 // latest publish; if this file is older, reload once on a fresh URL so the phone fetches the new files
-const BUILD = "1796318735";
+const BUILD = "1796319155";
 fetch("verzio.txt?" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
   t = t.trim(); if (!t || t === BUILD) return;
   try { if (sessionStorage.getItem("frissit_" + t)) return; sessionStorage.setItem("frissit_" + t, "1"); } catch (e) {}
@@ -264,7 +264,7 @@ const HANGOK = {}; let hangCtx = null;
 function hangIndit() {
   if (hangCtx) { if (hangCtx.state !== "running") hangCtx.resume().catch(() => {}); return; }
   try { hangCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-  HANG_NEVEK.forEach(n => fetch(`../hangok/${n}.wav?v=7`).then(r => r.arrayBuffer())
+  HANG_NEVEK.forEach(n => fetch(`../hangok/${n}.wav?v=8`).then(r => r.arrayBuffer())
     .then(b => new Promise((ok, hiba) => hangCtx.decodeAudioData(b, ok, hiba))).then(buf => { HANGOK[n] = buf; }).catch(() => {}));
 }
 hangIndit();   // load and decode right away, so the very first tap already has its sound (the context starts on the first touch)
@@ -991,6 +991,7 @@ function sajatRajzol(racs) {
 // add the day's changes with their time, rounded to 10 minutes; small fixes go together into one line)
 const VERZIOK = [
   ["v1.0", "2026.12.03.", [
+    ["21:50", "Új, kellemesebb illesztéshang: igazi kirakódarabok halk koppanása"],
     ["21:30", "Egérrel a megfogott darab közepe a mutató alatt van (ujjal továbbra is kicsit fölötte, hogy látsszon)"],
     ["21:10", "A vásárlási és bolti szövegek átfogalmazva, pontosabban és udvariasabban; a képek címei a kártyán teljes szélességben, nem vágódnak le; a fejléc címének alsó betűszárai (g, j, y) is látszanak"],
     ["20:45", "Ha a festő és a kirakó két lapon egyszerre van nyitva, az érmék száma mindkettőben azonnal frissül"],
